@@ -1,4 +1,6 @@
 valid:
+  - { file: app/shop/tests/unit/steps/charge.spec.ts, code: 'export {}' }
+  - { file: app/shop/tests/unit/resources/locales.spec.ts, code: 'export {}' }
   - { file: app/shop/tests/unit/actions/archive_cart.spec.ts, code: "test('x', () => {})" }
   - { file: app/shop/tests/unit/workflows/send_receipt_workflow.spec.ts, code: "test('x', () => {})" }
   - { file: app/shop/tests/unit/services/order_service/workflow.spec.ts, code: "test('x', () => {})" }

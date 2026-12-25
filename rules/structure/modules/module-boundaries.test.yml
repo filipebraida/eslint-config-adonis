@@ -1,0 +1,27 @@
+# JS rule (module-boundaries.js). The dependencies come from BOUNDARIES in
+# test/rules.test.js: auth → core; users → core, auth; core → nothing.
+valid:
+  - { file: app/users/actions/a.ts, code: "import sync from '#app/auth/actions/sync_roles.js'" }
+  - { file: app/users/models/a.ts, code: "import User from '#auth/models/user'" }
+  - { file: app/users/models/a.ts, code: "import User from '../../auth/models/user.js'" }
+  # A folder named like a module, an asset and an alias that is no module.
+  - { file: app/auth/ui/pages/roles.tsx, code: "import x from './users/list'" }
+  - { file: app/auth/ui/layouts/auth.tsx, code: "import x from '../images/login.png'" }
+  - { file: app/auth/models/user.ts, code: "import x from '#config/auth'" }
+  - { file: app/auth/models/user.ts, code: 'const load = (name) => import(name)' }
+  # The composition root knows every module.
+  - { file: app/core/ui/app/nav.ts, code: "import x from '#users/enums/x'" }
+  - { file: app/users/actions/create_user.ts, code: "import x from '#auth/actions/sync_roles'" }
+  - { file: app/users/controllers/users_controller.ts, code: "import x from '#users/actions/create_user'" }
+invalid:
+  - { file: app/auth/queries/a.ts, code: "import User from '#app/users/models/user'", errors: 1 }
+  - { file: app/auth/actions/a.ts, code: "import reset from '#app/auth/actions/reset'", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: 'const load = () => import(`#app/users/models/user`)', errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "type X = import('#users/models/x').X", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "export { x } from '#users/models/x'", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "import x from '#users/models/x'", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "import x from '../../users/models/x.js'", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "const x = await import('#users/models/x')", errors: 1 }
+  - { file: app/auth/queries/a.ts, code: "export * from '#users/models/x'", errors: 1 }
+  - { file: app/billing/routes.ts, code: 'export {}', errors: 1 }
+  - { file: app/users/actions/a.ts, code: "import x from './b.js'", errors: 1 }

@@ -11,7 +11,8 @@ rule:
   has: { kind: property_identifier, regex: '^href$' }
   all:
     - has:
-        stopBy: end
+        # Paths passed as route parameters are not the anchor's destination.
+        stopBy: { kind: call_expression, has: { field: function, regex: '^urlFor$' } }
         any:
           - { kind: string, regex: '^[''"]/([^/]|[''"])' }
           - { kind: template_string, regex: '^`/([^/]|`)' }

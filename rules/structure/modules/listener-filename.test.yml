@@ -1,0 +1,5 @@
+valid:
+  - { file: app/shop/listeners/send_invoice_listener.ts, code: 'export default class SendInvoice {}' }
+  - { file: app/shop/tests/unit/listeners/send_invoice.spec.ts, code: 'export {}' }
+invalid:
+  - { file: app/shop/listeners/send_invoice.ts, code: 'export default class SendInvoice {}' }

@@ -3,6 +3,9 @@ import { basename, join } from 'node:path'
 import { astGrep } from '@adonisjs/eslint-ast-grep'
 import routeParamMatcher from '../rules/routes/route-param-matcher.js'
 import functionSize from '../rules/size/function-size.js'
+import moduleBoundaries from '../rules/structure/modules/module-boundaries.js'
+import noRelativeImports from '../rules/structure/modules/no-relative-imports.js'
+import { packageImports, validateBoundaries } from './imports.js'
 import policyDecides from '../rules/controllers/policy-decides.js'
 
 export const RULES_DIR = join(import.meta.dirname, '..', 'rules')
@@ -38,11 +41,12 @@ export function usesI18n(root = process.cwd()) {
 }
 
 /** Rule files only: the `*.test.yml` cases live next to them. */
-const ruleFiles = (layout, i18n) =>
+const ruleFiles = (layout, i18n, indexedListeners) =>
   readdirSync(RULES_DIR, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.yml') && !file.endsWith('.test.yml'))
     .filter((file) => [undefined, layout].includes(layoutOf(file)))
     .filter((file) => i18n || !I18N_RULES.includes(basename(file, '.yml')))
+    .filter((file) => indexedListeners || basename(file) !== 'listener-filename.yml')
     .sort()
     .map((file) => join(RULES_DIR, file))
 
@@ -63,7 +67,7 @@ export const SIZE_LIMITS = [
     files: layer('actions'),
     max: 80,
     advice:
-      'Move domain rules to the model, the reads that decide to a query, the effects to an event; split independent writes into their own actions; name the remaining steps as private methods after the domain step (`#reserveSeat()`, never `#processData()`). If none applies, disable it on this function with the reason.',
+      'Move domain rules to the model, reads to a query and effects to a job or workflow. Name private methods after the domain step (`#reserveSeat()`, never `#processData()`).',
   },
   {
     files: layer('controllers'),
@@ -75,7 +79,7 @@ export const SIZE_LIMITS = [
     files: layer('queries'),
     max: 130,
     advice:
-      'Split the read: a filter repeated elsewhere becomes a scope on the model, a block of the screen its own query, the row shape the transformer. If it is one statement that cannot be split, disable it on this function with the reason.',
+      'Split the read: a filter repeated elsewhere becomes a scope on the model, a block of the screen its own query, the row shape the transformer.',
   },
   {
     files: layer('services'),
@@ -87,7 +91,11 @@ export const SIZE_LIMITS = [
     max: 60,
     advice: 'A job performs one effect: the decision goes to a query, the write to an action.',
   },
-  { files: layer('listeners'), max: 20, advice: 'A listener only dispatches a job with the ids of the event.' },
+  {
+    files: layer('listeners'),
+    max: 20,
+    advice: 'A listener only dispatches a job or workflow with the ids of the event.',
+  },
   {
     files: [...layer('models'), ...layer('policies')],
     max: 40,
@@ -174,6 +182,12 @@ const JS_RULES = [
   },
 ]
 
+const boundariesBlock = (namespace, options) => ({
+  name: `${namespace}/module-boundaries`,
+  files: ['app/*/**/*.{ts,tsx}'],
+  rules: { [`${namespace}/module-boundaries`]: ['error', options] },
+})
+
 /**
  * Architecture rules for an AdonisJS app, as flat-config blocks. Globs are
  * relative to the ESLint working directory (the app root).
@@ -187,14 +201,45 @@ const JS_RULES = [
  * @param {boolean} [options.i18n] whether the app translates its text; by
  *   default, whether `@adonisjs/i18n` is in the `package.json` of the ESLint
  *   working directory. Turns on the rules in `I18N_RULES`.
+ * @param {boolean} [options.aliasesOnly] forbid relative code imports inside app/
+ * @param {boolean} [options.indexedListeners] enforce the modular *_listener.ts index glob
+ * @param {object} [options.boundaries] who may import whom between modules
+ *   (layout `modules`); without it `module-boundaries` stays off.
+ * @param {Record<string, string[]>} options.boundaries.dependencies every
+ *   module of `app/` and the modules it may import
+ * @param {string[]} [options.boundaries.composition] globs of the files that
+ *   may import every module
+ * @param {string[]} [options.boundaries.sharedActions] actions another action
+ *   may import, as `<module>/actions/<name>`
  */
-export function adonis({ layout = 'flat', namespace = 'adonis', i18n = usesI18n() } = {}) {
+export function adonis({
+  layout = 'flat',
+  namespace = 'adonis',
+  i18n = usesI18n(),
+  boundaries,
+  aliasesOnly = false,
+  indexedListeners = false,
+} = {}) {
   if (!LAYOUTS.includes(layout)) {
     throw new Error(`Unknown layout "${layout}". Use one of: ${LAYOUTS.join(', ')}.`)
   }
-  const [pluginBlock, ...ruleBlocks] = astGrep(ruleFiles(layout, i18n), { namespace })
+  if (typeof aliasesOnly !== 'boolean') throw new Error('aliasesOnly must be a boolean.')
+  if (boundaries !== undefined && layout !== 'modules') {
+    throw new Error("`boundaries` needs `layout: 'modules'`: the flat layout has no modules.")
+  }
+  if (boundaries !== undefined) validateBoundaries(boundaries)
+  if (typeof indexedListeners !== 'boolean' || (indexedListeners && layout !== 'modules')) {
+    throw new Error("Use indexedListeners: true only with layout: 'modules'.")
+  }
+  const [pluginBlock, ...ruleBlocks] = astGrep(ruleFiles(layout, i18n, indexedListeners), { namespace })
   const plugin = pluginBlock.plugins[namespace]
   for (const { id, rule } of JS_RULES) plugin.rules[id] = rule
+  const resolveImport = packageImports()
+  plugin.rules['module-boundaries'] = {
+    ...moduleBoundaries,
+    create: (context) => moduleBoundaries.create(context, resolveImport),
+  }
+  plugin.rules['no-relative-imports'] = noRelativeImports
   return [
     pluginBlock,
     ...ruleBlocks,
@@ -206,6 +251,16 @@ export function adonis({ layout = 'flat', namespace = 'adonis', i18n = usesI18n(
         rules: { [`${namespace}/${id}`]: [severity, ...options] },
       })),
     ),
+    ...(boundaries ? [boundariesBlock(namespace, boundaries)] : []),
+    ...(aliasesOnly
+      ? [
+          {
+            name: `${namespace}/no-relative-imports`,
+            files: ['app/**/*.{ts,tsx}'],
+            rules: { [`${namespace}/no-relative-imports`]: 'error' },
+          },
+        ]
+      : []),
     DEPTH,
     UNUSED_UNDERSCORE,
   ]

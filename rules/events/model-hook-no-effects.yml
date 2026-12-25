@@ -5,7 +5,7 @@ severity: error
 metadata:
   description: "No dispatch, emit, mail, notify, broadcast or `fetch` inside a `@before*`/`@after*` hook"
 message: 'Model hook with a side effect (`$CALL`).'
-note: 'A hook runs on every save, from any caller, inside whatever transaction is open. The effect belongs to the action: it writes, commits, then emits its event.'
+note: 'A hook runs on every save, from any caller, inside whatever transaction is open. The effect belongs to the action: it writes, commits, then dispatches the job or workflow, or emits its event.'
 rule:
   pattern: $CALL
   kind: call_expression

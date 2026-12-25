@@ -25,10 +25,13 @@ rule:
           has:
             field: function
             kind: member_expression
-            has: { field: property, regex: '^(review|get|post|put|patch|delete)$' }
+            any:
+              - has: { field: property, regex: '^(review|get|post|put|patch|delete)$' }
+              - pattern: router.visit
     # <Link href="/x">, <form action="/x">, <Button href={`/x/${id}`}>; <a href> is ui-no-internal-anchor.
     - inside:
-        stopBy: end
+        # Paths passed as route parameters are not the attribute's destination.
+        stopBy: { kind: call_expression, has: { field: function, regex: '^urlFor$' } }
         kind: jsx_attribute
         has: { kind: property_identifier, regex: '^(href|action)$' }
         not:

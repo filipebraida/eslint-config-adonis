@@ -1,4 +1,6 @@
 valid:
+  - file: inertia/components/nav.tsx
+    code: "export default () => <Link href={urlFor('files.show', { path: '/docs' })} />"
   - file: inertia/pages/articles/show.tsx
     code: "router.review(urlFor('articles.index'))\nform.post(urlFor('articles.store'))"
   - file: app/shop/ui/pages/orders/index.tsx
@@ -16,6 +18,11 @@ valid:
   - file: app/shop/controllers/orders_controller.ts
     code: "response.redirect().toPath('/x')\nrouter.get('/x', [C, 'index'])"
 invalid:
+  - file: app/shop/ui/hooks/orders.ts
+    code: "router.visit('/orders')"
+  - file: inertia/components/nav.tsx
+    code: "export default () => <Link href={ready ? urlFor('files.show', { path: '/docs' }) : '/fallback'} />"
+    errors: 1
   - file: inertia/pages/articles/show.tsx
     code: "router.review('/articles')"
   - file: app/shop/ui/pages/orders/index.tsx

@@ -1,4 +1,7 @@
 valid:
+  - { file: tests/bootstrap.ts, code: "execSync('node ace migration:status')" }
+  - { file: tests/bootstrap.ts, code: "execSync('echo node ace db:wipe')" }
+  - { file: tests/bootstrap.ts, code: "execSync('node ace db:seeded')" }
   - { file: tests/unit/services/text.spec.ts, code: "test('x', ({ assert }) => { assert.equal(string.truncate('abcdef', 3), 'abc...') })" }
   - { file: tests/bootstrap.ts, code: "export const runnerHooks = { setup: [], teardown: [] }" }
   - { file: app/shop/tests/unit/actions/a.spec.ts, code: "test('x', async () => { await UserFactory.create() })" }
@@ -6,6 +9,8 @@ valid:
   - { file: tests/functional/admin/seeds.spec.ts, code: "test('x', ({ assert }) => { assert.equal(label, 'db:seeded') })" }
   - { file: tests/unit/services/tenants.spec.ts, code: "test('x', ({ assert }) => { assert.deepEqual(parseFlag(['db:seed', '--tenant=x']), { rest: ['migration:run'] }) })" }
 invalid:
+  - { file: tests/bootstrap.ts, code: "execSync('node ace migration:fresh --force')" }
+  - { file: app/shop/tests/helpers/database.ts, code: 'await child.exec(`node ace.js db:wipe`)' }
   - { file: tests/bootstrap.ts, code: "export const runnerHooks = { setup: [() => testUtils.db().migrate()] }" }
   - { file: tests/bootstrap.ts, code: "export const runnerHooks = { setup: [() => testUtils.db().seed()] }" }
   - { file: app/shop/tests/functional/reviews/store.spec.ts, code: "test.group('g', (group) => { group.each.setup(() => testUtils.db().truncate()) })" }

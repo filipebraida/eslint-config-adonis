@@ -38,6 +38,8 @@ const MIRRORS = [
     mirror: ['tests/modules/unit-test-mirrors-layer.yml', 'app/*/tests/unit/%'],
     // `start/` boots the module and `tests/` is the tests themselves.
     without: ['start', 'tests'],
+    // Translation parity tests exercise JSON; resources/ must not contain TS code.
+    data: ['resources'],
   },
   {
     layout: 'modules, core only',
@@ -47,10 +49,14 @@ const MIRRORS = [
   },
 ]
 
-for (const { layout, source, mirror, without } of MIRRORS) {
+for (const { layout, source, mirror, without, data = [] } of MIRRORS) {
   test(`unit tests mirror every folder that holds code (${layout})`, () => {
     const code = folders(source[0])[source[1]].filter((folder) => !without.includes(folder))
     const tests = folders(mirror[0])[mirror[1]]
-    assert.deepEqual(tests.toSorted(), code.toSorted(), `${mirror[0]} and ${source[0]} list different folders`)
+    assert.deepEqual(
+      tests.toSorted(),
+      [...code, ...data].toSorted(),
+      `${mirror[0]} and ${source[0]} list different folders`,
+    )
   })
 }

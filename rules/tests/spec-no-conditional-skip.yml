@@ -3,8 +3,8 @@ language: tsx
 files: ['tests/**/*.spec.{ts,tsx}', 'app/*/tests/**/*.spec.{ts,tsx}']
 severity: error
 metadata:
-  description: "No `test(...).skip(...)` with arguments in a spec"
-message: '`.skip(...)` in a spec: a skipped test reports green without covering anything.'
+  description: "No skipped or focused tests, including `test(...).skip()` and `test.only(...)`"
+message: 'A skipped or focused test can leave the suite green without running all cases.'
 note: 'Fix the test or delete it. A test that depends on the environment (a key, a service) stubs that dependency instead of skipping itself.'
 rule:
   kind: call_expression
@@ -15,7 +15,7 @@ rule:
         field: function
         kind: member_expression
         all:
-          - has: { field: property, regex: '^skip$' }
+          - has: { field: property, regex: '^(skip|only)$' }
           - has:
               field: object
               any:
@@ -24,4 +24,3 @@ rule:
                   any:
                     - has: { field: function, kind: identifier, regex: '^test$' }
                     - has: { field: function, has: { stopBy: end, kind: call_expression, has: { field: function, kind: identifier, regex: '^test$' } } }
-    - has: { field: arguments, has: { nthChild: 1 } }

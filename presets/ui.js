@@ -37,9 +37,9 @@ export function ui({
   contracts = CONTRACTS,
 } = {}) {
   return [
-    ...react,
+    // The upstream React and hooks blocks hard-code inertia/ and resources/js/.
+    ...react.map((config) => ({ ...config, files })),
     {
-      // The preset targets `inertia/**` with `*.ts` only; this glob adds tsx.
       files,
       rules: {
         // `#enums/*` are plain constants, the single source of the values both

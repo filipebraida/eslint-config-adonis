@@ -12,6 +12,13 @@ const NAMESPACE = 'adonis'
 // A fake app root; `resolve` makes it absolute on Windows too (`D:\project`).
 const ROOT = resolve('/project')
 
+/** The modules the cases of `module-boundaries` import between. */
+const BOUNDARIES = {
+  dependencies: { core: [], auth: ['core'], users: ['core', 'auth'] },
+  composition: ['app/core/ui/app/**'],
+  sharedActions: ['auth/actions/sync_roles'],
+}
+
 /** One ESLint per layout, each with the full `adonis({ layout })` preset. */
 const linters = Object.fromEntries(
   LAYOUTS.map((layout) => [
@@ -36,11 +43,24 @@ const linters = Object.fromEntries(
           },
         },
         // Every rule runs its cases, the ones that need translations included.
-        ...adonis({ layout, namespace: NAMESPACE, i18n: true }),
+        ...adonis({
+          layout,
+          namespace: NAMESPACE,
+          i18n: true,
+          aliasesOnly: true,
+          indexedListeners: layout === 'modules',
+          boundaries: layout === 'modules' ? BOUNDARIES : undefined,
+        }),
       ],
     }),
   ]),
 )
+
+test('module contracts reject cycles and missing dependencies before linting', () => {
+  const configure = (dependencies) => adonis({ layout: 'modules', boundaries: { dependencies } })
+  assert.throws(() => configure({ a: ['b'], b: ['c'], c: ['a'] }), /a -> b -> c -> a/)
+  assert.throws(() => configure({ a: ['b'] }), /Declare b/)
+})
 
 const files = readdirSync(RULES_DIR, { recursive: true, encoding: 'utf8' }).sort()
 const suites = files.filter((file) => file.endsWith('.test.yml'))
@@ -73,6 +93,7 @@ test('adonis() loads each layout rule only in its layout', () => {
   assert.ok(configured('flat').includes(`${NAMESPACE}/app-allowed-layers`))
   assert.ok(!configured('flat').includes(`${NAMESPACE}/module-allowed-dirs`))
   assert.ok(configured('modules').includes(`${NAMESPACE}/module-allowed-dirs`))
+  assert.ok(!configured('modules').includes(`${NAMESPACE}/listener-filename`))
   assert.ok(!configured('modules').includes(`${NAMESPACE}/app-allowed-layers`))
   assert.ok(!configured('modules').includes(`${NAMESPACE}/inertia-allowed-folders`))
 })

@@ -3,9 +3,9 @@ language: typescript
 files: ['app/actions/**/*.ts', 'app/*/actions/**/*.ts']
 severity: error
 metadata:
-  description: "Actions do not import `@adonisjs/mail` or `@adonisjs/transmit`; side effects go through events"
+  description: "Actions do not import `@adonisjs/mail` or `@adonisjs/transmit`; side effects go through a job or workflow"
 message: 'Action imports $SOURCE.'
-note: 'Mail and notifications go through events: the action emits after the commit (`await events.X.dispatch(id)`), a listener dispatches a job, and the job performs the effect.'
+note: 'A job or durable workflow sends mail and notifications. After the commit the action dispatches it when that is the only reaction and lives in the same module; otherwise it emits an event, whose listeners dispatch.'
 rule:
   kind: import_statement
   has:

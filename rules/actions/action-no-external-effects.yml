@@ -3,9 +3,9 @@ language: typescript
 files: ['app/actions/**/*.ts', 'app/*/actions/**/*.ts']
 severity: error
 metadata:
-  description: "Actions do not call `fetch`, `facteur`, `transmit.broadcast`, `mail.send` or `mail.sendLater`; they emit an event"
+  description: "Actions do not call `fetch`, `facteur`, `transmit.broadcast`, `mail.send` or `mail.sendLater`; a job or workflow does, scheduled by the action or through an event"
 message: 'Action calls an external service (mail, notification, broadcast or HTTP): the effect cannot be undone if the transaction rolls back, and slows the request.'
-note: 'The action writes and, after the commit, emits its event (`await events.X.dispatch(id)` from `#generated/events`); a listener in listeners/ dispatches the job that performs the effect.'
+note: 'A job or durable workflow performs the effect. The action writes and, after the commit, dispatches it (`await SendWelcomeWorkflow.dispatch({ userId })`) when that is the only reaction and lives in the same module; otherwise it emits an event (`await emitter.emit(''user:registered'', { userId })`), whose listeners dispatch.'
 rule:
   any:
     - kind: call_expression

@@ -1,9 +1,14 @@
 valid:
+  - { file: app/queries/roles.ts, code: "await user.related('roles').query().first()" }
+  - { file: app/shop/queries/orders.ts, code: 'cache.sync(); trace.attach(span)' }
   - { file: app/shop/actions/register_review.ts, code: 'review.save()' }
   - { file: app/queries/post_statement.ts, code: 'Review.query().where("x", 1).first()' }
   - { file: app/queries/post_statement.ts, code: 'const saved = reviews.filter((v) => v.saved)' }
   - { file: app/actions/register_review.ts, code: 'review.save()' }
 invalid:
+  - { file: app/queries/roles.ts, code: "await user.related('roles').sync(ids)" }
+  - { file: app/shop/queries/orders.ts, code: "await order.related('customer').associate(customer)" }
+  - { file: app/queries/posts.ts, code: "await user.related('posts').saveMany(posts)" }
   - { file: app/shop/queries/orders.ts, code: 'review.save()' }
   - { file: app/queries/post_statement.ts, code: 'review.save()' }
   - { file: app/queries/x.ts, code: 'Review.create({})' }

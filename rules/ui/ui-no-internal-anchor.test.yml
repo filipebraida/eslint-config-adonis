@@ -1,4 +1,6 @@
 valid:
+  - file: app/shop/ui/components/nav.tsx
+    code: "export default () => <a href={urlFor('files.download', { path: '/docs' })}>Download</a>"
   - file: inertia/pages/articles/show.tsx
     code: "export default () => <Link route=\"articles.index\">x</Link>"
   - file: app/shop/ui/pages/orders/index.tsx

@@ -10,6 +10,13 @@ rule:
   kind: call_expression
   not: { inside: { stopBy: end, any: [{ kind: expression_statement }, { kind: lexical_declaration }], follows: { kind: comment } } }
   any:
+    # A relation can persist a model passed as an argument to save().
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, pattern: '$MODEL.related($$$)' }
+          - has: { field: property, regex: '^(save|saveMany|create|createMany|firstOrCreate|updateOrCreate|associate|dissociate|attach|detach|sync)$' }
     # review.save(), review.delete(); map.delete(key) takes an argument and is not a write.
     - all:
         - has:

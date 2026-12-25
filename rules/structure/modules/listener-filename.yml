@@ -1,0 +1,11 @@
+id: listener-filename
+language: typescript
+files: ['app/*/listeners/**/*.ts']
+ignores: ['app/*/listeners/**/*_listener.ts', 'app/*/listeners/**/*.d.ts']
+severity: error
+metadata:
+  description: 'Listener files end in `_listener.ts` so the generated index includes them'
+message: 'This listener is missing the `_listener.ts` suffix.'
+note: 'Rename it to <verb>_<object>_listener.ts and run node ace codegen to update #generated/listeners.'
+rule:
+  kind: program

@@ -1,4 +1,5 @@
 valid:
+  - { file: app/core/tests/unit/utils/slug.spec.ts, code: 'export {}' }
   - { file: app/shop/tests/helpers/orders.ts, code: 'export {}' }
   - { file: app/shop/services/review_counter.ts, code: 'export {}' }
   - { file: inertia/lib/utils.ts, code: 'export {}' }

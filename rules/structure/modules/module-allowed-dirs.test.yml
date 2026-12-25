@@ -1,4 +1,5 @@
 valid:
+  - { file: app/shop/steps/charge.ts, code: 'export {}' }
   - { file: app/orders/services/payment/stripe_gateway.ts, code: 'export {}' }
   - { file: app/shop/actions/archive_cart.ts, code: 'export {}' }
   - { file: app/shop/controllers/web/orders_controller.ts, code: 'export {}' }

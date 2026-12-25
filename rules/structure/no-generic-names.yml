@@ -11,6 +11,7 @@ ignores:
   # The one utils of the app: `app/utils/` (flat) or `app/core/utils/` (modules).
   - 'app/utils/**'
   - 'app/core/utils/**'
+  - 'app/core/tests/unit/utils/**'
 severity: error
 metadata:
   description: "No folder or file named utils, helpers, common, shared or misc at any depth in `app/` or `inertia/` (except the one `utils` of the app, `app/utils/` or `app/core/utils/`, shadcn's `inertia/lib/utils.ts` and the test helpers in `app/<module>/tests/helpers/`)"

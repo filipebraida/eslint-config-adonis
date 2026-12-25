@@ -11,7 +11,12 @@ rule:
   has:
     field: function
     kind: member_expression
-    has:
-      field: property
-      pattern: $METHOD
-      regex: '^(save|delete|create|createMany|updateOrCreate|updateOrCreateMany|firstOrCreate|merge|fill|insert|update|del|truncate)$'
+    any:
+      - has:
+          field: property
+          pattern: $METHOD
+          regex: '^(save|delete|create|createMany|updateOrCreate|updateOrCreateMany|firstOrCreate|merge|fill|insert|update|del|truncate)$'
+      # Generic names like sync and attach only imply writes on a relation.
+      - all:
+          - has: { field: object, pattern: '$MODEL.related($$$)' }
+          - has: { field: property, pattern: $METHOD, regex: '^(saveMany|associate|dissociate|attach|detach|sync)$' }
