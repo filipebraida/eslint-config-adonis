@@ -10,6 +10,8 @@ import { rejectUnknown } from './options.js'
 import auditedBulkWrite from '../rules/database/audited-bulk-write.js'
 import policyDecides from '../rules/controllers/policy-decides.js'
 
+const { name, version } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'))
+
 export const RULES_DIR = join(import.meta.dirname, '..', 'rules')
 
 /**
@@ -248,6 +250,8 @@ export function adonis(options = {}) {
   }
   const [pluginBlock, ...ruleBlocks] = astGrep(ruleFiles(layout, i18n, indexedListeners), { namespace })
   const plugin = pluginBlock.plugins[namespace]
+  // The bridge versions the YAML rules only; `eslint --cache` would keep the results of an old JS rule.
+  plugin.meta = { name, version: `${version}-${plugin.meta.version}` }
   for (const { id, rule } of JS_RULES) plugin.rules[id] = rule
   const resolveImport = packageImports()
   plugin.rules['module-boundaries'] = {

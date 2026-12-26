@@ -57,6 +57,12 @@ export function ui({
     },
     { ...eslintReact.configs['disable-conflict-eslint-plugin-react'], files },
     { ...eslintReact.configs['strict-typescript'], files },
+    {
+      // The same checks as react-hooks, reported twice. The other rules both plugins
+      // name alike (purity, static-components...) each see cases the other misses.
+      files,
+      rules: { '@eslint-react/rules-of-hooks': 'off', '@eslint-react/exhaustive-deps': 'off' },
+    },
     { ...jsxA11y.flatConfigs.recommended, files },
     {
       files,

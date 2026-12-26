@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { configApp } from '@adonisjs/eslint-config'
 import { ESLint } from 'eslint'
 import tseslint from 'typescript-eslint'
 import { parse, parseAllDocuments } from 'yaml'
 import { adonis, I18N_RULES, LAYOUTS, layoutOf, RULES_DIR, usesI18n } from '../presets/adonis.js'
+import { ui } from '../presets/ui.js'
 
 const NAMESPACE = 'adonis'
 // A fake app root; `resolve` makes it absolute on Windows too (`D:\project`).
@@ -178,4 +180,30 @@ test('no note holds a metavariable', () => {
     .filter((file) => file.endsWith('.yml'))
     .filter((file) => /\$[A-Z]/.test(parse(readFileSync(join(RULES_DIR, file), 'utf8')).note ?? ''))
   assert.deepEqual(raw, [])
+})
+
+// ESLint's cache is keyed by the name and version of each plugin. The bridge
+// hashes the YAML rules only: a release that changes a JS rule must differ too.
+test('the plugin version carries the version of the package', () => {
+  const [{ plugins }] = adonis()
+  const { version } = JSON.parse(readFileSync(join(RULES_DIR, '../package.json'), 'utf8'))
+  assert.ok(plugins[NAMESPACE].meta.version.startsWith(`${version}-`))
+})
+
+test('the hooks rules both plugins share are reported once, by react-hooks', async () => {
+  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: configApp(...ui({ files: ['**/*.tsx'] })) })
+  const code = `import { useEffect, useState } from 'react'
+export function A({ a }: { a: number }) {
+  if (a) useState(1)
+  useEffect(() => { console.log(a) }, [])
+  return <p>{new Date().getFullYear()}</p>
+}
+`
+  const [result] = await eslint.lintText(code, { filePath: 'app/shop/ui/a.tsx' })
+  const ids = result.messages.map((message) => message.ruleId)
+  const count = (name) => ids.filter((id) => id?.endsWith(`/${name}`))
+  assert.deepEqual(count('rules-of-hooks'), ['react-hooks/rules-of-hooks'])
+  assert.deepEqual(count('exhaustive-deps'), ['react-hooks/exhaustive-deps'])
+  // Only @eslint-react sees this one.
+  assert.deepEqual(count('purity'), ['@eslint-react/purity'])
 })
