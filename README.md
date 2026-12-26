@@ -91,14 +91,17 @@ lets an unused variable start with an underscore (`using _disk = drive.fake()`),
 which TypeScript's `noUnusedLocals` requires and the AdonisJS preset otherwise
 rejects.
 
-| Option             | Default                                      |                                                                                                                 |
-| ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `layout`           | `'flat'`                                     | `'flat'` or `'modules'`; an unknown layout throws                                                               |
-| `namespace`        | `'adonis'`                                   | prefix of the rule ids                                                                                          |
-| `i18n`             | `@adonisjs/i18n` in the app's `package.json` | turns on the rules that need translations (`enum-no-labels`); read from the ESLint cwd                          |
-| `boundaries`       | off                                          | `modules` layout only: which module may import which (`module-boundaries`), see below                           |
-| `aliasesOnly`      | `false`                                      | reject relative code imports under `app/` in either layout; `--fix` writes the alias when the target is certain |
-| `indexedListeners` | `false`                                      | `modules` layout only: a listener file carries the suffix the generated index looks for                         |
+A misspelled option throws when ESLint loads the config, instead of leaving a rule off in silence.
+
+| Option             | Default                                      |                                                                                                                  |
+| ------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `layout`           | `'flat'`                                     | `'flat'` or `'modules'`; an unknown layout throws                                                                |
+| `namespace`        | `'adonis'`                                   | prefix of the rule ids                                                                                           |
+| `i18n`             | `@adonisjs/i18n` in the app's `package.json` | turns on the rules that need translations (`enum-no-labels`); read from the ESLint cwd                           |
+| `boundaries`       | off                                          | `modules` layout only: which module may import which (`module-boundaries`), see below                            |
+| `aliasesOnly`      | `false`                                      | reject relative code imports under `app/` in either layout; `--fix` writes the alias when the target is certain  |
+| `indexedListeners` | `false`                                      | `modules` layout only: a listener file carries the suffix the generated index looks for                          |
+| `auditedWrites`    | `false`                                      | forbid `Model.query().update()/delete()` on models with the `Auditable` mixin of `@filipebraida/adonis-auditing` |
 
 ### Layouts
 
@@ -130,6 +133,8 @@ adonis({
     dependencies: { core: [], auth: ['core'], billing: ['core', 'auth'] },
     // Files that may import every module: the navigation, the shared props.
     composition: ['app/core/ui/app/**', 'app/core/middleware/inertia_middleware.ts'],
+    // Files that compose the modules and that no module imports back.
+    entrypoints: ['app/core/ui/app/{app,ssr}.tsx', 'config/capabilities.ts'],
     // Actions another action may import; the others are never called by an action.
     sharedActions: ['auth/actions/sync_user_roles'],
   },
@@ -151,6 +156,12 @@ CommonJS calls and transitive reexports are outside this check. `composition`
 accepts positive app-relative globs. It only lifts the dependency list: modules
 must still be declared and actions must still respect `sharedActions`.
 
+`boundaries.entrypoints` closes the other direction of `composition`: a module
+that imports the navigation or the capability registry depends, through it, on
+every module. The globs are relative to the app root and may name files outside
+`app/`. A composition file or another entrypoint may import them, and
+`import type` is exempt. List only files that no module reads on purpose.
+
 `eslint --fix` turns a relative import into its alias when the path lands in
 exactly one `.ts` or `.tsx` file and one alias with the most specific `*.js`
 target reaches it. Anything less certain is reported without a fix: a folder, a
@@ -169,6 +180,37 @@ the existing action-to-action restriction. The option defaults to `false`.
 The check sees the direct import only. It does not follow a dependency injected
 through the container, a computed `import()` or a barrel in an allowed folder,
 and it does not judge whether a service has a responsibility of its own.
+
+### Bulk writes on audited models
+
+`auditedWrites: true` turns on `audited-bulk-write`. A query write runs no model
+hook, so the audit trail misses it. The rule opens the file of the imported
+model and reports only when its class extends the `Auditable` mixin,
+directly or through a base class of the app, under any import name.
+
+Declare an exception right above the write, with a marker that `grep` finds:
+
+```ts
+// audit-exempt: recalculates a derived counter nobody edits
+await Order.query().where('id', id).update({ itemsCount })
+
+// audit-exempt: closeMonth records the whole batch with auditCustom
+await Order.query().where('month', month).update({ closed: true })
+```
+
+One comment covers one write: a second write in the same statement needs its
+own. An empty or very short reason and a `TODO` do not count, nor does a comment
+that only mentions the audit. Whether the reason is a good one is for the
+reviewer.
+
+It is a help, not a guarantee:
+
+- A write through a relation (`user.related('posts').query().delete()`), a query
+  kept in a variable, `db.from('users')`, a model behind a barrel, a namespace
+  import and a mixin of the app that wraps `Auditable` are not seen.
+- `eslint --cache` looks only at the linted file. When a model gains `Auditable`,
+  the files that write to it keep their cached result. An app that relies on this
+  rule must run ESLint without `--cache` in CI.
 
 ### Functions in `services/`
 
@@ -363,6 +405,7 @@ invert the condition and return early.
 | routes | `routes-use-generated-controllers` | Route files never import a controller (static or `import()`); they use `controllers` from `#generated/controllers` |
 | routes | `verb-controller-handle` | A controller routed only to `store` or only to `update` by hand is a verb: a single-action controller with `handle()`; a real resource uses `router.resource()` |
 | database | `audit-include-not-empty` | No `static auditInclude = []` in a model (an empty list audits the whole row) |
+| database | `audited-bulk-write` | No `Model.query().update()/delete()/increment()` on a model with the `Auditable` mixin, unless an `audit-exempt: <reason>` comment sits right above that write; only with `adonis({ auditedWrites: true })` |
 | database | `foreign-key-on-delete` | Every `.references()` says `.onDelete()` |
 | database | `migration-jsonb` | `table.jsonb()`, never `table.json()`, in migrations, unless a comment above says a library manages the column |
 | database | `migration-no-app-import` | Migrations import nothing from the app (`#enums`, `#<module>/enums`, services...); models are `migration-no-model-import` |

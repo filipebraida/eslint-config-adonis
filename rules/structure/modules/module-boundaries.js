@@ -24,19 +24,22 @@ export default {
         'Module `{{module}}` is not in `boundaries.dependencies` (eslint.config.js): list the modules it may import.',
       forbidden:
         '`{{module}}` does not depend on `{{target}}`. Allowed dependencies: {{allowed}}. Move shared behavior to a common dependency, or emit an event when the other module reacts to a fact. If this module really needs `{{target}}`, declaring the dependency is a design decision, not a lint fix.',
+      entrypoint:
+        '`{{file}}` composes the modules, and no module imports it back: through it, `{{module}}` would depend on all of them. Take the value from a shared prop, a React context or a service of a module it may import; `import type` is fine for a contract.',
       action:
         'An action does not call an action. Keep use-case steps private, put entity rules on the model or share a domain service. Emit an event for an independent reaction.',
       layer: 'The {{from}} layer cannot import {{to}} at runtime. {{advice}}',
     },
   },
   create(context, resolveImport = packageImports()) {
-    const { dependencies, sharedActions = [], composition = [] } = context.options[0]
+    const { dependencies, sharedActions = [], composition = [], entrypoints = [] } = context.options[0]
     const app = join(context.cwd, 'app')
     const file = insideApp(app, context.filename)
     if (!file?.includes('/')) return {}
 
     const module = file.split('/')[0]
     const composes = composition.some((pattern) => matchesGlob(`app/${file}`, pattern))
+    const composesOrEnters = composes || entrypoints.some((pattern) => matchesGlob(`app/${file}`, pattern))
     const allowed = dependencies[module]
     if (!Object.hasOwn(dependencies, module)) {
       return { Program: (node) => context.report({ node, messageId: 'undeclared', data: { module } }) }
@@ -56,7 +59,28 @@ export default {
       return alias && (Object.hasOwn(dependencies, alias) || existsSync(join(app, alias))) ? source.slice(1) : undefined
     }
 
+    /** The entrypoint an import lands in, inside `app/` or not (`config/capabilities.ts`). */
+    function entrypointOf(source) {
+      const mapped = source.startsWith('#') ? resolveImport(context.cwd, source) : undefined
+      const target = source.startsWith('.')
+        ? resolve(dirname(context.filename), source)
+        : typeof mapped === 'string' && mapped.startsWith('./') && resolve(context.cwd, mapped)
+      if (!target) return
+      const path = relative(context.cwd, target)
+        .split(sep)
+        .join('/')
+        .replace(/\.[jt]sx?$/, '')
+      return ['.ts', '.tsx']
+        .map((extension) => path + extension)
+        .find((name) => entrypoints.some((pattern) => matchesGlob(name, pattern)))
+    }
+
     return importSources((source, value, node) => {
+      const entrypoint = entrypoints.length && !composesOrEnters && !isTypeOnly(node) && entrypointOf(value)
+      if (entrypoint) {
+        context.report({ node: source, messageId: 'entrypoint', data: { module, file: entrypoint } })
+        return
+      }
       const path = targetOf(value.split('?')[0])?.replace(/\.[jt]sx?$/, '')
       if (!path) return
       const target = path.split('/')[0]
@@ -91,9 +115,14 @@ const disallowed = new Map([
 function violatesLayer(file, path, node) {
   const blocked = disallowed.get(file.split('/')[1])
   if (!blocked?.includes(path.split('/')[1])) return false
-  if (node.type === 'TSImportType' || node.importKind === 'type' || node.exportKind === 'type') return false
+  return !isTypeOnly(node)
+}
+
+function isTypeOnly(node) {
+  if (node.type === 'TSImportType' || node.importKind === 'type' || node.exportKind === 'type') return true
   return (
-    !node.specifiers?.length || node.specifiers.some((item) => item.importKind !== 'type' && item.exportKind !== 'type')
+    node.specifiers?.length > 0 &&
+    node.specifiers.every((item) => item.importKind === 'type' || item.exportKind === 'type')
   )
 }
 

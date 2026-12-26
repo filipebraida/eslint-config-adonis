@@ -3,6 +3,8 @@ import eslintReact from '@eslint-react/eslint-plugin'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import { plugin as shadcn } from '@shadcn/lint'
 
+import { rejectUnknown } from './options.js'
+
 /**
  * Default contracts: what each registry component lets the screen decide.
  * Everything else belongs to the component; for another look, add a variant to it.
@@ -35,7 +37,12 @@ export function ui({
   ui = '~/components/ui',
   note,
   contracts = CONTRACTS,
+  ...unknown
 } = {}) {
+  rejectUnknown('ui', unknown)
+  for (const [name, value] of Object.entries({ files, registry, contracts })) {
+    if (!Array.isArray(value)) throw new Error(`${name} must be an array.`)
+  }
   return [
     // The upstream React and hooks blocks hard-code inertia/ and resources/js/.
     ...react.map((config) => ({ ...config, files })),

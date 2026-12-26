@@ -21,16 +21,16 @@ export function validateBoundaries(options) {
   if (!options || typeof options !== 'object' || Array.isArray(options))
     throw new Error('Expected a boundaries object.')
   for (const key of Object.keys(options)) {
-    if (!['dependencies', 'composition', 'sharedActions', 'layers'].includes(key))
+    if (!['dependencies', 'composition', 'entrypoints', 'sharedActions', 'layers'].includes(key))
       throw new Error(`Unknown boundaries.${key}`)
   }
-  const { dependencies, composition = [], sharedActions = [] } = options
+  const { dependencies, composition = [], entrypoints = [], sharedActions = [] } = options
   if (options.layers !== undefined && typeof options.layers !== 'boolean')
     throw new Error('boundaries.layers must be a boolean.')
   if (!dependencies || typeof dependencies !== 'object' || Array.isArray(dependencies)) {
     throw new Error('boundaries.dependencies must map each module to its dependencies.')
   }
-  for (const [key, values] of Object.entries({ composition, sharedActions })) {
+  for (const [key, values] of Object.entries({ composition, entrypoints, sharedActions })) {
     if (!Array.isArray(values) || values.some((v) => typeof v !== 'string' || !v.trim())) {
       throw new Error(`boundaries.${key} must be an array of non-empty strings.`)
     }

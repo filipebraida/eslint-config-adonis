@@ -50,6 +50,7 @@ const linters = Object.fromEntries(
           i18n: true,
           aliasesOnly: true,
           indexedListeners: layout === 'modules',
+          auditedWrites: true,
           boundaries: layout === 'modules' ? BOUNDARIES : undefined,
         }),
       ],

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { ESLint } from 'eslint'
 import ts from 'typescript-eslint'
-import { adonis } from '../index.js'
+import { adonis, ui } from '../index.js'
 
 const dependencies = { core: [], auth: ['core'], users: ['auth'] }
 
@@ -17,7 +17,13 @@ test('invalid exceptions fail during configuration, before any file is linted', 
   assert.throws(() => configure({ sharedActions: ['auth/actions/*'] }), /sharedActions/)
   assert.throws(() => configure({ sharedActions: ['unknown/actions/sync'] }), /sharedActions/)
   assert.throws(() => configure({ dependencies: { '../users': [] } }), /dependencies/)
+  assert.throws(() => configure({ entrypoints: 'config/**' }), /entrypoints/)
   assert.throws(() => adonis({ aliasesOnly: 'false' }), /aliasesOnly/)
+  assert.throws(() => adonis({ auditedWrites: 1 }), /auditedWrites/)
+  assert.throws(() => adonis({ namespace: '' }), /namespace/)
+  assert.throws(() => adonis({ aliasOnly: true }), /Unknown option of adonis\(\): aliasOnly/)
+  assert.throws(() => ui({ file: [] }), /Unknown option of ui\(\): file/)
+  assert.throws(() => ui({ files: 'app/**' }), /files must be an array/)
 })
 
 test('module checks use the package of each ESLint cwd, including exact and wildcard aliases', async (t) => {
@@ -123,6 +129,35 @@ function appWith(t, imports, options, files = []) {
       ],
     })
 }
+
+test('no module imports an entrypoint back, except for its types', async (t) => {
+  const linter = appWith(
+    t,
+    { '#core/*': './app/core/*.js', '#config/*': './config/*.js' },
+    {
+      boundaries: {
+        dependencies,
+        composition: ['app/core/middleware/inertia_middleware.ts'],
+        entrypoints: ['app/core/ui/app/navigation.ts', 'config/capabilities.ts'],
+      },
+    },
+  )()
+  const ids = async (code, filePath = 'app/auth/services/a.ts') => {
+    const [result] = await linter.lintText(code, { filePath })
+    assert.equal(result.fatalErrorCount, 0)
+    return result.messages.filter((m) => m.ruleId === 'adonis/module-boundaries').map((m) => m.messageId)
+  }
+  assert.deepEqual(await ids("import nav from '#core/ui/app/navigation'"), ['entrypoint'])
+  assert.deepEqual(await ids("import nav from '../../core/ui/app/navigation.js'"), ['entrypoint'])
+  assert.deepEqual(await ids("import { grants } from '#config/capabilities'"), ['entrypoint'])
+  assert.deepEqual(await ids("import type { Nav } from '#core/ui/app/navigation'"), [])
+  assert.deepEqual(await ids("import '#core/ui/app/client'\nimport auth from '#config/auth'"), [])
+  assert.deepEqual(
+    await ids("import nav from '#core/ui/app/navigation'", 'app/core/middleware/inertia_middleware.ts'),
+    [],
+  )
+  assert.deepEqual(await ids("import c from '#config/capabilities'", 'app/core/ui/app/navigation.ts'), [])
+})
 
 test('a relative import is fixed to its alias only when the target is certain', async (t) => {
   const imports = {

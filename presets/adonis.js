@@ -6,6 +6,8 @@ import functionSize from '../rules/size/function-size.js'
 import moduleBoundaries from '../rules/structure/modules/module-boundaries.js'
 import noRelativeImports from '../rules/structure/modules/no-relative-imports.js'
 import { packageImports, validateBoundaries } from './imports.js'
+import { rejectUnknown } from './options.js'
+import auditedBulkWrite from '../rules/database/audited-bulk-write.js'
 import policyDecides from '../rules/controllers/policy-decides.js'
 
 export const RULES_DIR = join(import.meta.dirname, '..', 'rules')
@@ -204,6 +206,8 @@ const boundariesBlock = (namespace, options) => ({
  *   working directory. Turns on the rules in `I18N_RULES`.
  * @param {boolean} [options.aliasesOnly] forbid relative code imports inside app/
  * @param {boolean} [options.indexedListeners] enforce the modular *_listener.ts index glob
+ * @param {boolean} [options.auditedWrites] forbid query writes on models with the
+ *   `Auditable` mixin of `@filipebraida/adonis-auditing`
  * @param {object} [options.boundaries] who may import whom between modules
  *   (layout `modules`); without it `module-boundaries` stays off.
  * @param {Record<string, string[]>} options.boundaries.dependencies every
@@ -211,21 +215,30 @@ const boundariesBlock = (namespace, options) => ({
  * @param {boolean} [options.boundaries.layers] restrict runtime dependencies between layers
  * @param {string[]} [options.boundaries.composition] globs of the files that
  *   may import every module
+ * @param {string[]} [options.boundaries.entrypoints] globs, relative to the app
+ *   root, of the files that compose the modules and no module imports back
  * @param {string[]} [options.boundaries.sharedActions] actions another action
  *   may import, as `<module>/actions/<name>`
  */
-export function adonis({
-  layout = 'flat',
-  namespace = 'adonis',
-  i18n = usesI18n(),
-  boundaries,
-  aliasesOnly = false,
-  indexedListeners = false,
-} = {}) {
+export function adonis(options = {}) {
+  const {
+    layout = 'flat',
+    namespace = 'adonis',
+    i18n = usesI18n(),
+    boundaries,
+    aliasesOnly = false,
+    indexedListeners = false,
+    auditedWrites = false,
+    ...unknown
+  } = options
+  rejectUnknown('adonis', unknown)
   if (!LAYOUTS.includes(layout)) {
     throw new Error(`Unknown layout "${layout}". Use one of: ${LAYOUTS.join(', ')}.`)
   }
-  if (typeof aliasesOnly !== 'boolean') throw new Error('aliasesOnly must be a boolean.')
+  if (typeof namespace !== 'string' || !namespace) throw new Error('namespace must be a non-empty string.')
+  for (const [name, value] of Object.entries({ i18n, aliasesOnly, auditedWrites })) {
+    if (typeof value !== 'boolean') throw new Error(`${name} must be a boolean.`)
+  }
   if (boundaries !== undefined && layout !== 'modules') {
     throw new Error("`boundaries` needs `layout: 'modules'`: the flat layout has no modules.")
   }
@@ -245,6 +258,10 @@ export function adonis({
     ...noRelativeImports,
     create: (context) => noRelativeImports.create(context, resolveImport),
   }
+  plugin.rules['audited-bulk-write'] = {
+    ...auditedBulkWrite,
+    create: (context) => auditedBulkWrite.create(context, resolveImport),
+  }
   return [
     pluginBlock,
     ...ruleBlocks,
@@ -263,6 +280,16 @@ export function adonis({
             name: `${namespace}/no-relative-imports`,
             files: ['app/**/*.{ts,tsx}'],
             rules: { [`${namespace}/no-relative-imports`]: 'error' },
+          },
+        ]
+      : []),
+    ...(auditedWrites
+      ? [
+          {
+            name: `${namespace}/audited-bulk-write`,
+            files: ['app/**/*.ts'],
+            ignores: ['app/*/tests/**', 'app/*/database/**', 'app/*/ui/**'],
+            rules: { [`${namespace}/audited-bulk-write`]: 'error' },
           },
         ]
       : []),

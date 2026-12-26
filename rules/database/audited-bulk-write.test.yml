@@ -1,0 +1,20 @@
+# JS rule (audited-bulk-write.js): the model of an import is read from disk,
+# which test/audited.test.js covers; here the model is in the file itself.
+valid:
+  - file: app/shop/models/order.ts
+    code: "import { compose } from '@adonisjs/core/helpers'\nexport default class Order extends compose(OrderSchema, Other) { static async close() { await Order.query().update({ a: 1 }) } }"
+  - file: app/models/order.ts
+    code: "import { Auditable } from '@filipebraida/adonis-auditing'\nexport default class Order extends compose(OrderSchema, Auditable) { static async list() { await Order.query().where('a', 1).first() } }"
+  - file: app/models/order.ts
+    code: "import { Auditable } from '@filipebraida/adonis-auditing'\nexport default class Order extends compose(OrderSchema, Auditable) { static async close() {\n  // audit-exempt: recalculates a derived column nobody edits\n  await Order.query().update({ total: 1 })\n} }"
+  - file: app/models/order.ts
+    code: "import { Auditable } from '@filipebraida/adonis-auditing'\nclass Line extends BaseModel {}\nexport default class Order extends compose(OrderSchema, Auditable) { async clear() { await Line.query().delete() } }"
+  - file: app/shop/tests/unit/models/order.spec.ts
+    code: "import { Auditable } from '@filipebraida/adonis-auditing'\nclass Order extends compose(A, Auditable) {}\nawait Order.query().delete()"
+invalid:
+  - file: app/shop/models/order.ts
+    code: "import { Auditable } from '@filipebraida/adonis-auditing'\nexport default class Order extends compose(OrderSchema, Auditable) { static async close() { await Order.query({ client: trx }).where('a', 1).update({ b: 2 }) } }"
+    errors: 1
+  - file: app/models/order.ts
+    code: "import { Auditable as Audited } from '@filipebraida/adonis-auditing'\nexport default class Order extends compose(OrderSchema, withX({ a: 1 }), Audited) { static async close() {\n  // The audit trail does not need these rows.\n  await Order.query().where('a', 1).delete()\n} }"
+    errors: 1
