@@ -1,8 +1,14 @@
 valid:
   - { file: app/auth/models/a.ts, code: "import x from '#auth/models/user'" }
   - { file: app/auth/ui/app.tsx, code: "import '../app.css'; import logo from './logo.svg?url'" }
+  # An alias of package.json adds .js, so it cannot reach these.
+  - file: app/auth/models/a.ts
+    code: "import data from './data.json' with { type: 'json' }\nimport text from './terms.md?raw'"
 invalid:
   - { file: app/auth/models/a.ts, code: "import x from './user.js'", errors: 1 }
   - { file: app/auth/models/a.ts, code: "export * from '../user'", errors: 1 }
   - { file: app/auth/models/a.ts, code: 'const x = import(`./user`)', errors: 1 }
   - { file: app/core/ui/app/nav.ts, code: "import type { A } from './types'", errors: 1 }
+  - file: app/auth/models/a.ts
+    code: "import x from './user.model'"
+    errors: 1

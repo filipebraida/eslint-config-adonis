@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -101,4 +101,173 @@ test('layer checks follow custom aliases and still apply to composition files', 
   assert.deepEqual(await ids("import User from '#users/models/user'", 'app/core/services/compose.ts'), [])
   const [listener] = await lint("import '#auth/listeners/x_listener'", 'app/auth/actions/a.ts')
   assert.match(listener.message, /[Dd]ispatch the workflow/)
+})
+
+/** An app on disk with its own `package.json` imports, linted with the modules preset. */
+function appWith(t, imports, options, files = []) {
+  const cwd = mkdtempSync(join(tmpdir(), 'app-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ imports }))
+  for (const file of files) {
+    mkdirSync(join(cwd, file, '..'), { recursive: true })
+    writeFileSync(join(cwd, file), 'export default 1\n')
+  }
+  return (fix = false) =>
+    new ESLint({
+      cwd,
+      fix,
+      overrideConfigFile: true,
+      overrideConfig: [
+        { files: ['**/*.ts'], languageOptions: { parser: ts.parser }, plugins: { '@typescript-eslint': ts.plugin } },
+        ...adonis({ layout: 'modules', ...options }),
+      ],
+    })
+}
+
+test('a relative import is fixed to its alias only when the target is certain', async (t) => {
+  const imports = {
+    '#app/*': './app/*.js',
+    '#auth/*': './app/auth/*.js',
+    '#users/*': './app/users/*.js',
+    '#people/*': './app/users/*.js',
+    '#core/*': { node: './app/core/*.js' },
+  }
+  const files = [
+    'app/auth/models/user.ts',
+    'app/auth/ui/card.tsx',
+    'app/auth/models/both.ts',
+    'app/auth/models/both.js',
+  ]
+  const linter = appWith(t, imports, { aliasesOnly: true }, [...files, 'app/users/models/a.ts', 'app/core/x.ts'])
+  const filePath = 'app/auth/actions/a.ts'
+  const fix = async (code) => (await linter(true).lintText(code, { filePath }))[0].output ?? code
+  const fixed = await fix(
+    "import type { User } from '../models/user.js' // why\nexport * from \"../models/user\"\nconst Card = import('../ui/card.js')\n",
+  )
+  assert.equal(
+    fixed,
+    "import type { User } from '#auth/models/user' // why\nexport * from \"#auth/models/user\"\nconst Card = import('#auth/ui/card')\n",
+  )
+  assert.equal(await fix(fixed), fixed)
+  // Missing, two candidates on disk, two aliases, a conditional alias (`#app/*` still reaches it), a folder, a query.
+  for (const path of ['../models/gone', '../models/both', '../../users/models/a', '../models', '../models/user?raw']) {
+    const code = `import x from '${path}'\n`
+    assert.equal(await fix(code), code, path)
+  }
+  assert.equal(await fix("import x from '../../core/x'\n"), "import x from '#app/core/x'\n")
+})
+
+test('a hand-written relative import is fixed only when it keeps its target', async (t) => {
+  const imports = {
+    '#auth/*': './app/auth/*.js',
+    '#config/*': './config/*.js',
+    '#raw/*': './app/raw/*',
+    '#source/*': './app/source/*.ts',
+    '#node/*': { types: './app/node/*.d.ts', default: './app/node/*.js' },
+    '#list/*': ['./app/list/*.js'],
+    '#closed/*': './app/closed/*.js',
+    '#closed/internal/*': null,
+  }
+  const files = [
+    'app/auth.ts',
+    'app/auth/index.ts',
+    'app/auth/models/user.ts',
+    'app/auth/models/user/index.ts',
+    'app/auth/models/index.ts',
+    'app/auth/models/only/index.ts',
+    'app/auth/models/typed.d.ts',
+    'app/auth/models/typed_js.d.ts',
+    'app/auth/models/typed_js.js',
+    'app/auth/models/plain.js',
+    'app/auth/models/order.entity.ts',
+    'app/auth/models/mixed.ts',
+    'app/auth/models/mixed.mjs',
+    'app/auth/models/chart.vue',
+    'app/auth/models/chart.vue.ts',
+    'app/auth/ui/card.tsx',
+    'app/auth/ui/pair.ts',
+    'app/auth/ui/pair.tsx',
+    'app/auth/ui/logo.svg',
+    'app/auth/ui/logo.svg.ts',
+    "app/auth/models/o'brien.ts",
+    'app/auth/models/a%20b.ts',
+    'config/auth.ts',
+    'app/raw/a.ts',
+    'app/source/a.ts',
+    'app/node/a.ts',
+    'app/list/a.ts',
+    'app/closed/internal/a.ts',
+  ]
+  const linter = appWith(t, imports, { aliasesOnly: true }, files)
+  const run = async (code) => {
+    const [result] = await linter(true).lintText(code, { filePath: 'app/auth/actions/a.ts' })
+    assert.equal(result.fatalErrorCount, 0, code)
+    return result
+  }
+  const wrong = []
+  for (const [path, alias] of Object.entries({
+    '../models/user': '#auth/models/user',
+    '../models/user.ts': '#auth/models/user',
+    '../models/user/index.js': '#auth/models/user/index',
+    '../models/index': '#auth/models/index',
+    '../models/order.entity': '#auth/models/order.entity',
+    '../ui/card': '#auth/ui/card',
+    '../ui/card.js': '#auth/ui/card',
+    '../ui/card.jsx': '#auth/ui/card',
+    '../ui/card.tsx': '#auth/ui/card',
+    '../../../config/auth.js': '#config/auth',
+    // A folder, even with a file of the same name beside it.
+    '../models/user/': null,
+    '..': null,
+    '../': null,
+    '../models/..': null,
+    '../models/only': null,
+    // Declarations, JavaScript and files that shadow each other.
+    '../models/typed': null,
+    '../models/typed.d': null,
+    '../models/typed.d.ts': null,
+    '../models/typed_js': null,
+    '../models/plain': null,
+    '../models/mixed': null,
+    '../models/chart.vue': null,
+    '../ui/pair': null,
+    '../ui/pair.js': null,
+    // The extension names another file than the one on disk.
+    '../models/user.tsx': null,
+    '../models/user.jsx': null,
+    '../ui/card.ts': null,
+    // Characters that a literal or a URL would escape.
+    "../models/o'brien": null,
+    '../models/a%20b': null,
+    '../ui/card?raw': null,
+    '../ui/card#x': null,
+    // Targets that are not a plain `*.js`.
+    '../../raw/a': null,
+    '../../source/a': null,
+    '../../node/a': null,
+    '../../list/a': null,
+    '../../closed/internal/a': null,
+  })) {
+    const literal = JSON.stringify(path)
+    for (const write of [
+      (source) => `import x from ${source}\n`,
+      (source) => `import type { X } from ${source}\n`,
+      (source) => `export { x } from ${source}\n`,
+      (source) => `export type * from ${source}\n`,
+      (source) => `const x = await import(${source})\n`,
+      (source) => `type X = import(${source}).X\n`,
+    ]) {
+      const { output, messages } = await run(write(literal))
+      const expected = alias ? write(JSON.stringify(alias)) : undefined
+      const left = messages.filter((m) => m.ruleId === 'adonis/no-relative-imports').length
+      if (output !== expected || left !== (alias ? 0 : 1)) wrong.push(`${path} -> ${output?.trim() ?? 'no fix'}`)
+    }
+  }
+  assert.deepEqual(wrong, [])
+  // An asset is not code, whatever file sits beside it.
+  for (const path of ['../ui/logo.svg', '../ui/logo.svg?url', '../ui/app.css?inline']) {
+    const { output, messages } = await run(`import x from '${path}'\n`)
+    assert.equal(output, undefined, path)
+    assert.ok(!messages.some((m) => m.ruleId === 'adonis/no-relative-imports'), path)
+  }
 })

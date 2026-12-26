@@ -91,13 +91,14 @@ lets an unused variable start with an underscore (`using _disk = drive.fake()`),
 which TypeScript's `noUnusedLocals` requires and the AdonisJS preset otherwise
 rejects.
 
-| Option        | Default                                      |                                                                                        |
-| ------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `layout`      | `'flat'`                                     | `'flat'` or `'modules'`; an unknown layout throws                                      |
-| `namespace`   | `'adonis'`                                   | prefix of the rule ids                                                                 |
-| `i18n`        | `@adonisjs/i18n` in the app's `package.json` | turns on the rules that need translations (`enum-no-labels`); read from the ESLint cwd |
-| `boundaries`  | off                                          | `modules` layout only: which module may import which (`module-boundaries`), see below  |
-| `aliasesOnly` | `false`                                      | Reject relative code imports under `app/` in either layout.                            |
+| Option             | Default                                      |                                                                                                                 |
+| ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `layout`           | `'flat'`                                     | `'flat'` or `'modules'`; an unknown layout throws                                                               |
+| `namespace`        | `'adonis'`                                   | prefix of the rule ids                                                                                          |
+| `i18n`             | `@adonisjs/i18n` in the app's `package.json` | turns on the rules that need translations (`enum-no-labels`); read from the ESLint cwd                          |
+| `boundaries`       | off                                          | `modules` layout only: which module may import which (`module-boundaries`), see below                           |
+| `aliasesOnly`      | `false`                                      | reject relative code imports under `app/` in either layout; `--fix` writes the alias when the target is certain |
+| `indexedListeners` | `false`                                      | `modules` layout only: a listener file carries the suffix the generated index looks for                         |
 
 ### Layouts
 
@@ -149,6 +150,13 @@ after changing these mappings. Conditional targets, TypeScript-only aliases,
 CommonJS calls and transitive reexports are outside this check. `composition`
 accepts positive app-relative globs. It only lifts the dependency list: modules
 must still be declared and actions must still respect `sharedActions`.
+
+`eslint --fix` turns a relative import into its alias when the path lands in
+exactly one `.ts` or `.tsx` file and one alias with the most specific `*.js`
+target reaches it. Anything less certain is reported without a fix: a folder, a
+`.d.ts`, an extension that is not the one of the file, two files or two aliases
+for the same path, a query string, a character to escape. Run the typecheck
+after it.
 
 `boundaries.layers: true` adds optional runtime import checks to the modular preset.
 Services, models, queries, policies, transformers and validators cannot import

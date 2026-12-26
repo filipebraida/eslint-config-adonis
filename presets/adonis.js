@@ -241,7 +241,10 @@ export function adonis({
     ...moduleBoundaries,
     create: (context) => moduleBoundaries.create(context, resolveImport),
   }
-  plugin.rules['no-relative-imports'] = noRelativeImports
+  plugin.rules['no-relative-imports'] = {
+    ...noRelativeImports,
+    create: (context) => noRelativeImports.create(context, resolveImport),
+  }
   return [
     pluginBlock,
     ...ruleBlocks,

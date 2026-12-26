@@ -69,7 +69,25 @@ function packageResolver(root) {
     .map((key) => key.split('*'))
     .sort(([a, b], [c, d]) => c.length - a.length || d.length - b.length)
 
-  return (source) => {
+  /**
+   * The alias a file goes by: the one with the most specific target, if a single one resolves back to it.
+   * Only plain `*.js` targets, where the alias hides the extension as the resolvers expect.
+   */
+  function aliasOf(path) {
+    const matches = patterns
+      .map(([prefix, suffix]) => ({ prefix, suffix, target: imports[`${prefix}*${suffix}`] }))
+      .filter(({ target }) => typeof target === 'string' && /^[^*]*\*[^*]*\.js$/.test(target))
+      .map(({ prefix, suffix, target }) => ({ prefix, suffix, ends: target.split('*') }))
+      .filter(({ ends: [start, end] }) => path.startsWith(start) && path.endsWith(end))
+      .sort((a, b) => b.ends[0].length - a.ends[0].length)
+    const [best, next] = matches
+    if (!best || next?.ends[0].length === best.ends[0].length) return
+    const [start, end] = best.ends
+    const alias = `${best.prefix}${path.slice(start.length, path.length - end.length)}${best.suffix}`
+    return resolveAlias(alias) === path ? alias : undefined
+  }
+
+  function resolveAlias(source) {
     if (Object.hasOwn(imports, source)) return imports[source]
     for (const [prefix, suffix] of patterns) {
       if (!source.startsWith(prefix) || !source.endsWith(suffix) || source.length <= prefix.length + suffix.length)
@@ -79,13 +97,18 @@ function packageResolver(root) {
       return typeof value === 'string' ? value.replaceAll('*', () => match) : value
     }
   }
+
+  return { resolveAlias, aliasOf }
 }
 
 /** The same preset can serve more than one ESLint cwd. A fresh preset reloads the manifest. */
 export function packageImports() {
   const roots = new Map()
-  return (root, source) => {
+  const at = (root) => {
     if (!roots.has(root)) roots.set(root, packageResolver(root))
-    return roots.get(root)(source)
+    return roots.get(root)
   }
+  const resolveImport = (root, source) => at(root).resolveAlias(source)
+  resolveImport.aliasOf = (root, path) => at(root).aliasOf(path)
+  return resolveImport
 }
