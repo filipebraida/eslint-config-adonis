@@ -4,13 +4,23 @@ files: ['app/**/*.ts', 'start/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "No `redirect('/x')` nor `.toPath()`; redirect by route name"
+  description: "No `redirect('/x')`, `.toPath()` nor `redirectToPath('/x')`; redirect by route name"
 message: 'Redirect by URL string.'
-note: 'Redirect by route name, so a renamed route breaks the build: `response.redirect().toRoute(''posts.show'', { id })`, or `.back()` when the origin is not fixed.'
+note: 'Redirect by route name, so a renamed route breaks the build: `response.redirect().toRoute(''posts.show'', { id })`, `.back()` when the origin is not fixed, or `router.on(''/'').redirect(''posts.index'')` in a routes file.'
 rule:
   any:
     - kind: call_expression
       all:
         - has: { field: function, kind: member_expression, has: { field: property, regex: '^redirect$' } }
         - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }] } }
+        # router.on() returns a BriskRoute, whose redirect() takes a route name; a slash makes it a URL.
+        - not:
+            all:
+              - has: { field: function, has: { field: object, pattern: router.on($PATTERN) } }
+              - has: { field: arguments, has: { nthChild: 1, regex: '^[^/]*$' } }
     - pattern: $R.redirect().toPath($$$)
+    # BriskRoute.redirectToPath() is for URLs outside the app.
+    - kind: call_expression
+      all:
+        - has: { field: function, kind: member_expression, has: { field: property, regex: '^redirectToPath$' } }
+        - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], regex: '^./([^/]|$)' } }

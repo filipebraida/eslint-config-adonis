@@ -303,7 +303,7 @@ invert the condition and return early.
 | controllers | `controller-no-inline-validator` | No `vine.create/compile/object` in a controller; validators live in `validators/` |
 | controllers | `controller-no-serialize` | No `.serialize()`/`.toJSON()` in a controller; data leaves through a transformer |
 | controllers | `policy-decides` | A policy method decides: it calls the authorizer (`this.authz.can`) or reads a parameter in a condition; a method open to every signed-in user takes no parameters and has a `/** */` above it saying who |
-| controllers | `redirect-by-route` | No `redirect('/x')` nor `.toPath()`; redirect by route name |
+| controllers | `redirect-by-route` | No `redirect('/x')`, `.toPath()` nor `redirectToPath('/x')`; redirect by route name |
 | http | `enum-no-labels` | No `*_LABELS` map, `Record<…, string>` of display text or `label:` in `enums/`; labels are i18n keys `<module>.<enum>.<value>`; only in an app with `@adonisjs/i18n` (`adonis({ i18n })`) |
 | http | `no-ts-enum` | No TypeScript `enum`; a constant list in `enums/` |
 | http | `request-validated` | Controllers read input only through `request.validateUsing()`, never `request.all/input/only/except/body` |

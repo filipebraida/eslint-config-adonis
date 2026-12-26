@@ -1,7 +1,23 @@
 valid:
   - { file: app/controllers/posts_controller.ts, code: "return response.redirect().toRoute('posts.show', { id })" }
   - { file: app/middleware/auth_middleware.ts, code: "return ctx.response.redirect().back()" }
+  # BriskRoute.redirect() takes a route name, not a URL.
+  - { file: start/routes.ts, code: "router.on('/').redirect('auth.sign_in.show').use(middleware.guest())" }
+  - { file: app/auth/routes.ts, code: "router\n  .on('/posts/:id')\n  .redirect('posts.show', { id: 1 }, { status: 301 })\n  .as('home')" }
+  - { file: start/routes.ts, code: "router.on('/docs').redirectToPath('https://docs.example.com/start')" }
+  - { file: start/routes.ts, code: "router.on('/cdn').redirectToPath('//cdn.example.com/x')" }
 invalid:
+  - { file: start/routes.ts, code: "router.on('/').redirectToPath('/login')", errors: 1 }
+  - { file: start/routes.ts, code: "router.on('/home').redirectToPath('/')", errors: 1 }
+  - { file: start/routes.ts, code: "router.on('/').redirectToPath(`/posts/${id}`)", errors: 1 }
+  # Only the router's own on() returns a BriskRoute.
+  - { file: app/auth/controllers/a_controller.ts, code: "gateway.on('x').redirect('login')", errors: 1 }
+  - { file: app/auth/controllers/a_controller.ts, code: "ctx.response.on('finish').redirect('login')", errors: 1 }
+  - { file: app/auth/controllers/a_controller.ts, code: "router.other('/').redirect('login')", errors: 1 }
+  - { file: start/routes.ts, code: "router.on('/').redirect('/login').use(middleware.guest())", errors: 1 }
+  - { file: app/auth/routes.ts, code: "router.on('/').redirect(`/login`)", errors: 1 }
+  - { file: app/auth/routes.ts, code: "router.on('/').redirect('https://example.com/login')", errors: 1 }
+  - { file: app/auth/routes.ts, code: "router.get('/', ({ response }) => response.redirect('login'))", errors: 1 }
   - { file: app/controllers/posts_controller.ts, code: "return response.redirect('/posts')" }
   - { file: app/shop/controllers/web/orders_controller.ts, code: "return response.redirect(`/orders/${id}`)" }
   - { file: app/middleware/auth_middleware.ts, code: "return ctx.response.redirect().toPath('/login')" }
