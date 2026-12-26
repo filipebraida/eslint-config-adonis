@@ -13,3 +13,9 @@ invalid:
   - { file: app/jobs/a_job.ts, code: "class AJob { async process() { await user.related('posts').save(post) } }" }
   - { file: app/shop/jobs/publish_job.ts, code: "export default class PublishJob extends Job { async process() { const n = await News.findOrFail(1)\nn.status = 'published'\nawait n.save()\nawait Log.create({}) } }", errors: 2 }
   - { file: app/jobs/prune_job.ts, code: "export default class PruneJob extends Job { async process() { await lock.run(async () => { await row.delete() }) } }" }
+  - file: app/shop/jobs/a_job.ts
+    code: "class AJob { async process() { await User.query().where('a', 1).update({ b: 2 }) } }"
+    errors: 1
+  - file: app/shop/jobs/a_job.ts
+    code: "class AJob { async process() { await User.query().where('a', 1).delete() } }"
+    errors: 1

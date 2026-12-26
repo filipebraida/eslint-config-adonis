@@ -14,3 +14,6 @@ invalid:
     code: "const OrdersController = () => import('#shop/controllers/web/orders_controller')"
   - file: app/shop/routes.ts
     code: "import OrdersController from './controllers/orders_controller.js'"
+  - file: start/routes/admin.ts
+    code: "import X from '#controllers/x_controller'"
+    errors: 1

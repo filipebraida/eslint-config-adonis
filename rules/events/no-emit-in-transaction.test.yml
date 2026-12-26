@@ -9,6 +9,14 @@ valid:
     code: "await db.transaction(async () => { await emitter.emit('x', {}) })"
   - file: app/actions/a.ts
     code: "await db.transaction(async (trx) => { store.dispatch(x) })"
+  # Lucid runs the hook after the commit.
+  - file: app/shop/actions/a.ts
+    code: "await db.transaction(async (trx) => { trx.after('commit', () => emitter.emit('order:paid', { id })) })"
+  - file: app/shop/actions/a.ts
+    code: "await db.transaction(async (trx) => save(trx))\nawait mail.sendLater(new Paid(order))"
+  # A homonym says nothing about an effect.
+  - file: app/shop/actions/a.ts
+    code: "await db.transaction(async (trx) => { await engine.start(id)\nawait socket.send(x) })"
 invalid:
   - file: app/actions/register_review.ts
     code: "export default class A { async handle() { await db.transaction(async (trx) => { await Review.create({}, { client: trx })\nawait emitter.emit('review:registered', {}) }) } }"
@@ -19,3 +27,21 @@ invalid:
     code: "await db.transaction(async (trx) => { await events.QuestionnaireApplied.dispatch(id) })"
   - file: app/shop/services/reviews.ts
     code: "await Database.transaction(async (trx) => { if (ok) { emitter.emitSerial('x', {}) } })"
+  - file: app/shop/actions/a.ts
+    code: "await db.transaction(async (trx) => { await order.save()\nawait mail.send(new Paid(order)) })"
+    errors: 1
+  - file: app/services/pay.ts
+    code: "await db.transaction(async (trx) => { await facteur.notify(user, x)\nawait fetch(url)\ntransmit.broadcast('a', x)\nawait this.emitter.emit('a', x) })"
+    errors: 4
+  - file: app/shop/actions/a.ts
+    code: "await db.transaction(async (trx) => { trx.after('rollback', () => emitter.emit('order:failed', { id })) })"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { return await db.transaction<Order>(async (trx) => { await emitter.emit('order:paid', { id }) }) } }"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await db.transaction(async (trx) => { await mail.use('smtp').send(new Welcome(user)) }) } }"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await db.transaction(async (trx) => { await globalThis.fetch('https://x.test') }) } }"
+    errors: 1

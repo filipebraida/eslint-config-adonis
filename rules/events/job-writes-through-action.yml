@@ -6,6 +6,10 @@ metadata:
   description: "A job owns the external effect (mail, notification, HTTP) but writes to the database only through an action; a maintenance job says why in a comment"
 message: 'Job writes to the database in `$METHOD()` itself: the change lives outside an action.'
 note: 'The job owns the external effect (mail, notification, HTTP) and stays idempotent: check if it already happened, do it, then record it through an action, e.g. `await new MarkWelcomeSent().handle(user)`. Maintenance that is not a use case (pruning past a retention) may write here: say so in a comment on the line above.'
+utils:
+  query-chain:
+    kind: call_expression
+    has: { field: function, has: { stopBy: end, kind: property_identifier, regex: '^(query|from|table)$' } }
 rule:
   kind: call_expression
   not: { inside: { stopBy: end, any: [{ kind: expression_statement }, { kind: lexical_declaration }], follows: { kind: comment } } }
@@ -24,6 +28,13 @@ rule:
             kind: member_expression
             has: { field: property, regex: '^(save|delete)$' }
         - not: { has: { field: arguments, has: { nthChild: 1 } } }
+    # Review.query().where(...).update({})
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, matches: query-chain }
+          - has: { field: property, regex: '^(update|increment|decrement|insert|multiInsert)$' }
     # Review.create({}), Review.createMany([])
     - has:
         field: function

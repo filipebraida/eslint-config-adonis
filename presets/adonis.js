@@ -164,7 +164,7 @@ const JS_RULES = [
   {
     id: 'route-param-matcher',
     rule: routeParamMatcher,
-    blocks: [{ files: ['start/**/routes.ts', 'app/*/routes.ts'] }],
+    blocks: [{ files: ['start/**/routes.ts', 'start/routes/**/*.ts', 'app/*/routes.ts'] }],
   },
   {
     id: 'policy-decides',

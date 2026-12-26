@@ -9,8 +9,18 @@ valid:
   - { file: start/routes.ts, code: "router.group(() => { router.group(() => { router.get('/i/:uuid', [C]) }).prefix('/y') }).prefix('/x').where('uuid', router.matchers.uuid())" }
   - { file: start/routes.ts, code: "router.get('/users/:id2', [C, 'show']).where('id2', router.matchers.number())" }
   - { file: start/routes.ts, code: "router.get('/users', [C, 'index'])" }
-  - { file: start/routes.ts, code: "router.resource('users', C)" }
   - { file: app/services/x.ts, code: "router.get('/users/:id', [C])" }
+  - file: start/routes.ts
+    code: "router.resource('users', C).where('id', router.matchers.number())"
+  - file: start/routes.ts
+    code: "router.resource('users', C).only(['index', 'store'])"
+  - file: start/routes.ts
+    code: "router.resource('users', C).except(['show', 'edit', 'update', 'destroy']).as('u')"
+  - file: start/routes.ts
+    code: "router.group(() => { router.resource('users', C) }).where('id', router.matchers.number())"
+  # A matcher for the whole router.
+  - file: start/routes.ts
+    code: "router.where('id', router.matchers.number())\nrouter.get('/users/:id', [C])\nrouter.resource('posts', C)"
 invalid:
   - { file: app/shop/routes.ts, code: "router.get('/orders/:id', [C])" }
   - { file: start/routes.ts, code: "router.get('/projects/:id', [C])" }
@@ -18,3 +28,18 @@ invalid:
   - { file: start/routes.ts, code: "router.post('/i/:orderId/m/:messageId', [C]).where('orderId', router.matchers.number())", errors: 1 }
   - { file: start/routes.ts, code: "router.group(() => { router.get('/i/:uuid', [C]) }).prefix('/x')" }
   - { file: start/routes/admin/routes.ts, code: "router.delete('/users/:id', [C])" }
+  - file: start/routes.ts
+    code: "router.resource('users', C)"
+    errors: 1
+  - file: app/shop/routes.ts
+    code: "router.resource('/tasks', C).only(['index', 'show', 'update']).as('tasks')"
+    errors: 1
+  - file: app/shop/routes.ts
+    code: "router.resource('posts.comments', C).only(['index'])"
+    errors: 1
+  - file: start/routes/admin.ts
+    code: "router.get('/users/:id', [C])"
+    errors: 1
+  - file: start/routes.ts
+    code: "router.where('slug', /a/)\nrouter.get('/users/:id', [C])"
+    errors: 1

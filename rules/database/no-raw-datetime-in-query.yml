@@ -4,7 +4,7 @@ files: ['app/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "No Luxon `DateTime` passed straight to `.where()`/`.update({...})`; call `.toSQL()`"
+  description: "No Luxon `DateTime` passed straight to `.where()`, `.whereBetween()` or `.update({...})`; call `.toSQL()`"
 message: 'Luxon `DateTime` passed straight to the query builder.'
 note: 'The query builder does not serialize Luxon: call `.toSQL()` (or `.toSQLDate()`) on the value, e.g. `.where(''expires_at'', ''<'', DateTime.now().toSQL())`. Model attributes (`merge`, `fill`, `save`) take a DateTime as is.'
 utils:
@@ -29,6 +29,17 @@ rule:
             field: function
             kind: member_expression
             has: { field: property, regex: '^(where|andWhere|orWhere|whereNot|andWhereNot|orWhereNot)$' }
+    # .whereBetween('col', [DateTime.now(), end])
+    - inside:
+        kind: array
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              has: { field: property, regex: '^(where|andWhere|orWhere)(Not)?Between$' }
     # .update({ col: DateTime.now() })
     - inside:
         kind: pair

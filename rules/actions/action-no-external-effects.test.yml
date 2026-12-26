@@ -2,7 +2,22 @@ valid:
   - { file: app/actions/register_review.ts, code: "export default class RegisterReview { async handle() { await review.save()\nawait emitter.emit('review:registered', review) } }" }
   - { file: app/shop/actions/register_review.ts, code: "export default class RegisterReview { async handle() { await this.client.fetch() } }" }
   - { file: app/jobs/send_welcome_job.ts, code: "await mail.send(new WelcomeMail(user))" }
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await client.fetch('/x') } }"
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await queue.use('mail').send(job) } }"
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { const mailer = mail.use('smtp') } }"
 invalid:
   - { file: app/actions/register_review.ts, code: "export default class A { async handle() { await fetch('https://x') } }" }
   - { file: app/shop/actions/register_review.ts, code: "export default class A { async handle() { await mail.send(new WelcomeMail(u)) } }" }
   - { file: app/actions/a.ts, code: "export default class A { async handle() { await mail.sendLater(m)\ntransmit.broadcast('x', {})\nawait facteur.notify(n) } }", errors: 3 }
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await mail.use('smtp').send(new Welcome(user)) } }"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await mail.use('smtp').sendLater(new Welcome(user)) } }"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "export default class A { async handle() { await globalThis.fetch('https://x.test') } }"
+    errors: 1

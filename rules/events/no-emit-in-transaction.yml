@@ -4,8 +4,8 @@ files: ['app/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "No `emitter.emit`/`emitSerial` or `X.dispatch` (events and jobs) inside a `.transaction()` callback; emit after the commit"
-message: '`$CALL` inside a transaction: the reaction can start before the commit, miss data that is not there yet, and still run when it rolls back.'
+  description: "No `emitter.emit`/`emitSerial`, `X.dispatch` (events, jobs and workflows), mail, notification, broadcast or `fetch` inside a `.transaction()` callback; schedule after the commit (or in `trx.after('commit')`)"
+message: '`$CALL` inside a transaction: it can run before the commit, miss data that is not there yet, and still happen when it rolls back.'
 note: 'Return what the reaction needs from the transaction callback (`const review = await db.transaction(async (trx) => ...)`) and schedule after it: dispatch the job or workflow directly when it is the only reaction, or emit the event when independent consumers react. Scheduling after the commit is not atomic with it: a crash in between loses the reaction.'
 rule:
   any:
@@ -16,7 +16,7 @@ rule:
         field: function
         kind: member_expression
         all:
-          - has: { field: object, kind: identifier, regex: '^emitter$' }
+          - has: { field: object, regex: '(^|\.)emitter$' }
           - has: { field: property, regex: '^(emit|emitSerial)$' }
     # ReviewRegistered.dispatch(review), events.ReviewRegistered.dispatch(review), SendWelcomeJob.dispatch(payload)
     - kind: call_expression
@@ -27,11 +27,23 @@ rule:
         all:
           - has: { field: object, regex: '(^|\.)[A-Z][A-Za-z0-9_]*$' }
           - has: { field: property, regex: '^(dispatch|dispatchMany)$' }
+    # mail.send(...), facteur.notify(...), transmit.broadcast(...), fetch(...)
+    - kind: call_expression
+      pattern: $CALL
+      any:
+        - has: { field: function, regex: '(^|\.)(mail(\.use\([^()]*\))?\.(send|sendLater)|facteur\.(notify|send)|transmit\.broadcast)$' }
+        - has: { field: function, regex: '^((globalThis|global|window)\.)?fetch$' }
+  # trx.after('commit', () => emitter.emit(...)) runs after the commit.
+  not:
+    inside:
+      stopBy: end
+      kind: call_expression
+      all:
+        - has: { field: function, kind: member_expression, has: { field: property, regex: '^after$' } }
+        - has: { field: arguments, has: { nthChild: 1, regex: '^.commit.$' } }
   inside:
     stopBy: end
     kind: call_expression
-    # db.transaction(cb), Database.transaction(cb), trx.transaction(cb)
-    has:
-      field: function
-      kind: member_expression
-      has: { field: property, regex: '^transaction$' }
+    # db.transaction(cb), Database.transaction(cb), trx.transaction(cb). A regex, because
+    # `await db.transaction<T>(cb)` holds an await_expression where the member would be.
+    has: { field: function, regex: '\.transaction$' }

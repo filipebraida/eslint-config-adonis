@@ -1,7 +1,26 @@
 valid:
   - { file: app/queries/list_posts.ts, code: "const posts = await Post.query().preload('author')\nfor (const p of posts) { names.push(p.author.name) }" }
   - { file: app/actions/a.ts, code: "const byId = new Map((await User.query().whereIn('id', ids)).map((u) => [u.id, u]))" }
+  # The query is what the loop goes through.
+  - file: app/shop/actions/a.ts
+    code: "for (const user of await User.query().where('active', true)) { names.push(user.name) }"
+  # A batch per turn, until none is left.
+  - file: app/shop/actions/a.ts
+    code: "while (true) { const rows = await User.query().limit(500)\nif (!rows.length) break }"
+  - file: app/shop/queries/q.ts
+    code: "for (const { collection } of indexes) { await collection.load() }"
+  - file: app/shop/queries/q.ts
+    code: "const id = users.map((u) => u.roles.find((r) => r.id === 1))"
 invalid:
   - { file: app/queries/list_posts.ts, code: "for (const p of posts) { const a = await User.find(p.authorId) }" }
   - { file: app/shop/actions/a.ts, code: "await Promise.all(rows.map(async (r) => Invite.findByOrFail('uuid', r.uuid)))" }
   - { file: app/jobs/a_job.ts, code: "for (let i = 0; i < n; i++) { await Post.query().where('a', i) }" }
+  - file: app/shop/actions/a.ts
+    code: "await Promise.all(ids.map(async function (id) { return User.find(id) }))"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "for (const post of posts) { await post.load('author') }"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "for (const post of posts) { await post.related('comments').query().where('hidden', false) }"
+    errors: 1

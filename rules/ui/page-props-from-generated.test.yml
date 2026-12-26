@@ -4,7 +4,31 @@ valid:
   - { file: inertia/pages/posts/form.tsx, code: "import { Modal } from '~/components/app/page_modal'\ntype PageProps = { post?: Data.Post.Variants['forForm']; categories: Data.Category[] }\nexport default function Form(p: PageProps) { return null }" }
   - { file: inertia/components/posts/card.tsx, code: "type Props = { post: Data.Post }" }
   - { file: inertia/pages/posts/form.tsx, code: "type ChoiceFieldProps = { name: string }\nfunction ChoiceField(p: ChoiceFieldProps) { return null }" }
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "export default function Show({ order }: InertiaProps<{ order: Data.Order }>) { return null }"
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "import { Modal } from '#core/ui/components/page_modal'\nexport default function Form({ order }: { order?: Data.Order }) { return null }"
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "type P = InertiaProps<{ order: Data.Order }>\nfunction Row({ id }: { id: number }) { return null }\nexport default function Show({ order }: P) { return null }"
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "export default function Show() { return null }"
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "type P = InertiaProps<{ order: Data.Order }>\nexport default function Show({ order }: P) { const f = ({ id }: { id: number }) => id; return null }"
+  - file: app/shop/ui/components/row.tsx
+    code: "export default function Row({ id }: { id: number }) { return null }"
 invalid:
   - { file: inertia/pages/posts/form.tsx, code: "import { Modal } from '~/components/app/page_modal'\ntype PageProps = { title: string }\nexport default function Form(p: PageProps) { return null }" }
   - { file: inertia/pages/posts/show.tsx, code: "type Props = { post: { id: number; title: string } }\nexport default function Show({ post }: Props) { return null }" }
   - { file: app/shop/ui/pages/auth/login.tsx, code: "interface LoginPageProps { errors: Record<string, string> }\nexport default function Login(p: LoginPageProps) { return null }" }
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "import type { OrderRow } from '#shop/queries/list_orders'\nexport default function Show({ order }: { order: OrderRow }) { return null }"
+    errors: 1
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "import { Modal } from '#core/ui/components/page_modal'\nexport default function Form({ name }: { name: string }) { return null }"
+    errors: 1
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "export default ({ id }: { id: number }) => null"
+    errors: 1
+  - file: app/shop/ui/pages/orders/show.tsx
+    code: "type LoginProps = { id: number }\nexport default function Login(p: LoginProps) { return null }"
+    errors: 1

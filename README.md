@@ -328,7 +328,7 @@ invert the condition and return early.
 | actions | `action-requires-handle` | The exported action class has a public `handle()` |
 | actions | `action-throws-documented` | A `throw` in an action is documented with `@throws` in the docblock of the action (or of the method or function that throws) |
 | queries | `no-hand-written-foreign-key` | No foreign key written by hand from an instance at hand: `.where('postId', post.id)` and `create({ postId: post.id })` go through `post.related('<relation>')` |
-| queries | `no-query-in-loop` | No `Model.find*/query/all/first` inside a loop or a `.map/.forEach` callback (N+1) |
+| queries | `no-query-in-loop` | No `Model.find*/query/all/first`, `row.load('x')` or `row.related('x').query()` inside a loop or a `.map/.forEach` callback (N+1) |
 | queries | `query-no-http-context` | Queries do not import `HttpContext` as a value (`import type` is fine) |
 | queries | `query-no-transaction` | Queries never open a transaction |
 | queries | `query-no-writes` | Queries never call `save`, `create`, `update`, `delete`, `sync`... |
@@ -350,7 +350,7 @@ invert the condition and return early.
 | http | `vine-file-requires-size` | `vine.file()` always gets a `size` limit (anywhere in `app/`) |
 | routes | `route-controllers-inline` | Controllers are written inline as `controllers.<module>.X` in each route, never destructured or aliased |
 | routes | `route-named` | Every `router.get/post/...` has `.as()` (on the route or an enclosing group) |
-| routes | `route-param-matcher` | Every route `:param` has a `.where()` matcher |
+| routes | `route-param-matcher` | Every route `:param` has a `.where()` matcher, and so does a `router.resource()` with a route that takes one |
 | routes | `route-param-naming` | Route params are `:id` for the resource and camelCase for the others (`:pessoaId`), never snake_case |
 | routes | `routes-use-generated-controllers` | Route files never import a controller (static or `import()`); they use `controllers` from `#generated/controllers` |
 | routes | `verb-controller-handle` | A controller routed only to `store` or only to `update` by hand is a verb: a single-action controller with `handle()`; a real resource uses `router.resource()` |
@@ -360,14 +360,14 @@ invert the condition and return early.
 | database | `migration-no-app-import` | Migrations import nothing from the app (`#enums`, `#<module>/enums`, services...); models are `migration-no-model-import` |
 | database | `migration-no-model-import` | Migrations never import a model |
 | database | `no-app-uuid` | No `randomUUID()`, `v4()`, `v7()` for the `id` or `uuid` of a row; the database generates it (a file name or an external id may use them) |
-| database | `no-raw-datetime-in-query` | No Luxon `DateTime` passed straight to `.where()`/`.update({...})`; call `.toSQL()` |
+| database | `no-raw-datetime-in-query` | No Luxon `DateTime` passed straight to `.where()`, `.whereBetween()` or `.update({...})`; call `.toSQL()` |
 | database | `raw-table-needs-reason` | `db.from/table/query/rawQuery` and `trx.from/table` only with a comment on the line above saying why the model is not used |
 | database | `uuid-column-v7` | The public `uuid` column defaults to `this.raw('uuidv7()')` |
 | events | `emitter-on-in-start-events` | `emitter.on/once/listen` only in `start/events.ts` (or the module's) |
 | events | `job-writes-through-action` | A job owns the external effect (mail, notification, HTTP) but writes to the database only through an action; a maintenance job says why in a comment |
 | events | `listener-only-schedules` | A listener only schedules (`XJob.dispatch`, or `mail.sendLater` without a job queue): no `mail.send`, notify, broadcast, `fetch`, no read (`Model.query/find*`, `db.*`) and no write |
 | events | `model-hook-no-effects` | No dispatch, emit, mail, notify, broadcast or `fetch` inside a `@before*`/`@after*` hook |
-| events | `no-emit-in-transaction` | No `emitter.emit`/`emitSerial` or `X.dispatch` (events and jobs) inside a `.transaction()` callback; emit after the commit |
+| events | `no-emit-in-transaction` | No `emitter.emit`/`emitSerial`, `X.dispatch` (events, jobs and workflows), mail, notification, broadcast or `fetch` inside a `.transaction()` callback; schedule after the commit (or in `trx.after('commit')`) |
 | events | `no-event-classes` | No `BaseEvent` subclass and no import from an `events/` folder; events are strings typed in `types/events.ts` |
 | comments | `class-docblock` | The default export of an action, query, policy, controller, service, job, listener, event, mail or notification, and every exported validator, opens with a `/** */` |
 | comments | `no-agentic-comments` | No comment citing a spec criterion or rule (`CA03`, `R19`), task (`T02`), ticket (`#286`) or ADR, no `@param`/`@returns`, no em dash |
@@ -391,12 +391,12 @@ invert the condition and return early.
 | tests | `test-no-table-totals` | A test asserts only on what it created: no unscoped `.count()`/`.first()` or length of a whole-table read (direct or through a variable), no seeder, no fixed natural key (`email`, `name`, `slug`, `repoUrl`) in a factory, lookup or `assertMissing`; a delta helper says so in a comment |
 | tests | `unit-test-no-http` | Unit tests do not use the HTTP `client` |
 | ui | `format-only-in-core` | Screens format dates and numbers only through the shared formatters (`app/core/ui/format/`, `inertia/lib/format/`): no `Intl.*`, `toLocaleString/DateString/TimeString()` or Luxon `toFormat/toRelative()` elsewhere |
-| ui | `page-props-from-generated` | Page props are `InertiaProps<{ ...Data.* }>`, never written by hand; a modal page (it imports the modal components) types its own props from `Data.*` |
+| ui | `page-props-from-generated` | Page props are `InertiaProps<{ ...Data.* }>`, never written by hand, in a type or in the signature; a modal page (it imports the modal components) types its own props from `Data.*` |
 | ui | `page-renders-head` | A page renders `<Head>` from `@inertiajs/react`; `PageHead`, `TableHead` or a wrapper do not count; a modal page (`form.tsx`, `*_form.tsx`, or a default export that returns a `*Modal*` element as its root) is exempt |
 | ui | `page-single-default-export` | A page exports only its default component |
 | ui | `ui-copy-no-em-dash` | No em dash in interface text |
 | ui | `ui-no-internal-anchor` | No `<a href="/...">`; `<Link route>` for Inertia pages, `href={urlFor(...)}` otherwise |
-| ui | `ui-no-raw-url` | No internal URL literal (`'/x'`, `` `/x/${id}` ``) as first argument of `router.review/get/post/put/patch/delete` or a form's `post/put/...`, nor in `href`/`action` |
+| ui | `ui-no-raw-url` | No internal URL literal (`'/x'`, `` `/x/${id}` ``) as first argument of `router.visit/prefetch/get/post/put/patch/delete`, a form's `post/put/...` or `fetch`, in `href`/`action`, nor assigned to `location` |
 | ui | `ui-no-role-flags` | No role decisions in the UI (`isAdmin`, `user.role === 'x'`, `roles.includes('x')`); ask permissions (`useCan`, `<Can permission>`) |
 | ui | `ui-use-project-form` | Screens use the project `<Form>`; `useForm` from `@inertiajs/react` only with `// useForm and not <Form>: <reason>` in the file (the registry `components/ui/` is exempt) |
 | size | `function-size` | A function stays within the line limit of its layer |

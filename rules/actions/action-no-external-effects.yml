@@ -9,7 +9,7 @@ note: 'A job or durable workflow performs the effect. The action writes and, aft
 rule:
   any:
     - kind: call_expression
-      has: { field: function, kind: identifier, regex: '^fetch$' }
+      has: { field: function, regex: '^((globalThis|global|window)\.)?fetch$' }
     # facteur.notify(), facteur.send(...)
     - kind: call_expression
       has:
@@ -17,5 +17,6 @@ rule:
         kind: member_expression
         has: { field: object, kind: identifier, regex: '^facteur$' }
     - pattern: transmit.broadcast($$$)
-    - pattern: mail.send($$$)
-    - pattern: mail.sendLater($$$)
+    # mail.send(...), mail.use('smtp').sendLater(...)
+    - kind: call_expression
+      has: { field: function, regex: '^mail(\.use\([^()]*\))?\.(send|sendLater)$' }

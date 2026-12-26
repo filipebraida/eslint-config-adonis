@@ -9,6 +9,12 @@ valid:
     code: "Order.query().where('created_at', '>', DateTime.fromISO(from).toSQL()!)"
   - file: app/shop/tests/unit/queries/orders.spec.ts
     code: "Order.query().where('created_at', DateTime.now())"
+  - file: app/shop/queries/q.ts
+    code: "q.whereBetween('at', [DateTime.now().toSQL(), end.toJSDate()])"
+  - file: app/shop/queries/q.ts
+    code: "q.whereBetween('trl', [1, 3])"
+  - file: app/shop/queries/q.ts
+    code: "q.whereIn('id', [ids(DateTime.now())])"
 invalid:
   - file: app/queries/expired_invites.ts
     code: "Invite.query().where('expires_at', '<', DateTime.now())"
@@ -18,3 +24,9 @@ invalid:
     code: "Order.query().where('created_at', '>', DateTime.fromISO(from).minus({ days: 1 }))"
   - file: app/jobs/purge.ts
     code: "db.from('sessions').andWhere('expires_at', '<=', DateTime.fromJSDate(d)).delete()"
+  - file: app/shop/queries/q.ts
+    code: "q.whereBetween('at', [DateTime.now().minus({ days: 7 }), DateTime.now()])"
+    errors: 2
+  - file: app/shop/queries/q.ts
+    code: "q.orWhereNotBetween('at', [start, DateTime.now()])"
+    errors: 1

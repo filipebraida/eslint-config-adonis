@@ -2,7 +2,7 @@ valid:
   - file: inertia/components/nav.tsx
     code: "export default () => <Link href={urlFor('files.show', { path: '/docs' })} />"
   - file: inertia/pages/articles/show.tsx
-    code: "router.review(urlFor('articles.index'))\nform.post(urlFor('articles.store'))"
+    code: "router.visit(urlFor('articles.index'))\nform.post(urlFor('articles.store'))"
   - file: app/shop/ui/pages/orders/index.tsx
     code: "export default () => <Link route=\"orders.show\" params={{ id: 1 }}>Ver</Link>"
   - file: inertia/pages/articles/show.tsx
@@ -17,6 +17,11 @@ valid:
     code: "export default () => <a href=\"/articles\">x</a>"
   - file: app/shop/controllers/orders_controller.ts
     code: "response.redirect().toPath('/x')\nrouter.get('/x', [C, 'index'])"
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "window.location.assign(urlFor('orders.export', { path: '/a' }))\nwindow.location.href = 'https://example.com'\nconst a = text.replace('/x', '')\nif (location.pathname === '/x') go()"
+  # Files of public/ have no route.
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "export default () => <><link rel=\"icon\" href=\"/favicon.ico\" /><svg><use href=\"/sprite.svg#cart\" /></svg></>"
 invalid:
   - file: app/shop/ui/hooks/orders.ts
     code: "router.visit('/orders')"
@@ -24,7 +29,7 @@ invalid:
     code: "export default () => <Link href={ready ? urlFor('files.show', { path: '/docs' }) : '/fallback'} />"
     errors: 1
   - file: inertia/pages/articles/show.tsx
-    code: "router.review('/articles')"
+    code: "router.visit('/articles')"
   - file: app/shop/ui/pages/orders/index.tsx
     code: "router.post(`/orders/${id}/archive`, {}, { preserveScroll: true })"
   - file: inertia/pages/articles/edit.tsx
@@ -37,3 +42,21 @@ invalid:
     code: "export default () => <Button href={`/articles/${id}`}>x</Button>"
   - file: inertia/components/nav.tsx
     code: "export default () => <Link href={'/'}>Home</Link>"
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "window.location.href = '/orders'"
+    errors: 1
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "window.location = `/orders/${id}`"
+    errors: 1
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "location.assign('/orders')"
+    errors: 1
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "window.location.replace('/orders')"
+    errors: 1
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "await fetch('/api/tokens', { method: 'POST' })"
+    errors: 1
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "router.prefetch('/orders')"
+    errors: 1
