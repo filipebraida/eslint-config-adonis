@@ -6,7 +6,7 @@ severity: error
 metadata:
   description: "`services/` holds domain operations or technical integrations as classes and contracts, not loose functions"
 message: '`$NAME` is a loose function in `services/`.'
-note: 'Keep a step specific to one action private there. Put entity invariants on the model and reads in queries. Use a service class for a cohesive domain operation without a natural entity owner or for a technical integration.'
+note: 'Keep a step specific to one action private there. Put entity invariants on the model and reads in queries. Use a service class for a cohesive domain operation without a natural entity owner or for a technical integration; do not wrap a function in a class only to satisfy this rule. A function with no domain that several layers share (a slug, a CSV line) goes to the one utils of the app, `app/utils/` (`app/core/utils/` in the modules layout).'
 rule:
   kind: export_statement
   any:

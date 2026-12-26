@@ -5,8 +5,8 @@ ignores: ['app/*/tests/**']
 severity: error
 metadata:
   description: "No `emitter.emit`/`emitSerial` or `X.dispatch` (events and jobs) inside a `.transaction()` callback; emit after the commit"
-message: '`$CALL` inside a transaction: listeners and jobs run before the commit, read data that is not there yet, and still run when it rolls back.'
-note: 'Return what the event needs from the transaction callback and emit after it: `const review = await db.transaction(async (trx) => ...)`, then `await emitter.emit(...)`.'
+message: '`$CALL` inside a transaction: the reaction can start before the commit, miss data that is not there yet, and still run when it rolls back.'
+note: 'Return what the reaction needs from the transaction callback (`const review = await db.transaction(async (trx) => ...)`) and schedule after it: dispatch the job or workflow directly when it is the only reaction, or emit the event when independent consumers react. Scheduling after the commit is not atomic with it: a crash in between loses the reaction.'
 rule:
   any:
     # emitter.emit('review:registered', review), emitter.emitSerial(...)

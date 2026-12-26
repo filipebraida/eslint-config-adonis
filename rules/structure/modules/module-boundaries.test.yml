@@ -17,7 +17,19 @@ valid:
   - { file: app/core/ui/app/nav.ts, code: "import x from '#users/enums/x'" }
   - { file: app/users/actions/create_user.ts, code: "import x from '#auth/actions/sync_roles'" }
   - { file: app/users/controllers/users_controller.ts, code: "import x from '#users/actions/create_user'" }
+  # Specs may import every layer.
+  - { file: app/users/tests/unit/services/a.spec.ts, code: "import create from '#users/actions/create'" }
+  - { file: app/users/queries/a.ts, code: "export type * from '#users/actions/create'" }
+  - { file: app/users/queries/a.ts, code: "export { type Result } from '#users/actions/create'" }
+  - { file: app/users/actions/a.ts, code: "import SendInvite from '#users/workflows/send_invite'" }
+  - { file: app/users/actions/a.ts, code: 'const load = (name) => import(`#users/listeners/${name}`)' }
 invalid:
+  - { file: app/users/services/a.ts, code: "import create, { type Result } from '#users/actions/create'", errors: 1 }
+  - { file: app/users/services/a.ts, code: "import * as create from '#users/actions/create'", errors: 1 }
+  - { file: app/users/services/a.ts, code: "import {} from '#users/actions/create'", errors: 1 }
+  - { file: app/users/services/a.ts, code: "export * from '#users/actions/create'", errors: 1 }
+  - { file: app/users/services/a.ts, code: 'const load = () => import(`#users/actions/create`)', errors: 1 }
+  - { file: app/users/actions/a.ts, code: "import listener from '#users/listeners/send_invite_listener'", errors: 1 }
   - { file: app/users/services/a.ts, code: "import create from '#app/users/actions/create'", errors: 1 }
   - { file: app/users/models/a.ts, code: "const load = () => import('../actions/create.js')", errors: 1 }
   - { file: app/users/queries/a.ts, code: "import '#auth/workflows/issue'", errors: 1 }

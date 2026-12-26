@@ -69,4 +69,36 @@ test('module checks use the package of each ESLint cwd, including exact and wild
   assert.deepEqual(await lint("import './nav'", 'app/core/ui/app/index.ts'), ['relative'])
   assert.deepEqual(await lint("import '#lib/actions/reset.js'", 'app/auth/actions/compose.ts'), ['action'])
   assert.deepEqual(await lint(code, 'app/new/actions/compose.ts'), ['undeclared'])
+  // Without `layers`, the preset reports what 0.7.0 did.
+  assert.deepEqual(await lint("import '#lib/actions/reset.js'", 'app/auth/services/a.ts'), [])
+  assert.deepEqual(await lint("import '#app/auth/controllers/login'", 'app/auth/actions/a.ts'), [])
+})
+
+test('layer checks follow custom aliases and still apply to composition files', async (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'layers-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ imports: { '#reset': './app/auth/actions/reset.js' } }))
+  const linter = new ESLint({
+    cwd,
+    overrideConfigFile: true,
+    overrideConfig: [
+      { files: ['**/*.ts'], languageOptions: { parser: ts.parser }, plugins: { '@typescript-eslint': ts.plugin } },
+      ...adonis({
+        layout: 'modules',
+        boundaries: { dependencies, layers: true, composition: ['app/core/services/compose.ts'] },
+      }),
+    ],
+  })
+  const lint = async (code, filePath) => {
+    const [result] = await linter.lintText(code, { filePath })
+    assert.equal(result.fatalErrorCount, 0)
+    return result.messages.filter((m) => m.ruleId === 'adonis/module-boundaries')
+  }
+  const ids = async (code, filePath) => (await lint(code, filePath)).map((m) => m.messageId)
+  assert.deepEqual(await ids("import reset from '#reset'", 'app/auth/services/a.ts'), ['layer'])
+  assert.deepEqual(await ids("import type { Result } from '#reset'", 'app/auth/services/a.ts'), [])
+  assert.deepEqual(await ids("import reset from '#reset'", 'app/core/services/compose.ts'), ['layer'])
+  assert.deepEqual(await ids("import User from '#users/models/user'", 'app/core/services/compose.ts'), [])
+  const [listener] = await lint("import '#auth/listeners/x_listener'", 'app/auth/actions/a.ts')
+  assert.match(listener.message, /[Dd]ispatch the workflow/)
 })

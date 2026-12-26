@@ -23,11 +23,10 @@ export default {
       undeclared:
         'Module `{{module}}` is not in `boundaries.dependencies` (eslint.config.js): list the modules it may import.',
       forbidden:
-        '`{{module}}` does not depend on `{{target}}`. Allowed dependencies: {{allowed}}. Move shared behavior to a common dependency or emit an event for the other module.',
+        '`{{module}}` does not depend on `{{target}}`. Allowed dependencies: {{allowed}}. Move shared behavior to a common dependency, or emit an event when the other module reacts to a fact. If this module really needs `{{target}}`, declaring the dependency is a design decision, not a lint fix.',
       action:
         'An action does not call an action. Keep use-case steps private, put entity rules on the model or share a domain service. Emit an event for an independent reaction.',
-      layer:
-        'The {{from}} layer cannot import {{to}} at runtime. Let the caller coordinate the use case; use import type for a result shape.',
+      layer: 'The {{from}} layer cannot import {{to}} at runtime. {{advice}}',
     },
   },
   create(context, resolveImport = packageImports()) {
@@ -68,7 +67,7 @@ export default {
           data: { module, target, allowed: allowed.join(', ') || 'none' },
         })
       } else if (context.options[0].layers && violatesLayer(file, path, node)) {
-        context.report({ node: source, messageId: 'layer', data: { from: file.split('/')[1], to: path.split('/')[1] } })
+        context.report({ node: source, messageId: 'layer', data: layerData(file, path) })
       } else if (
         file.startsWith(`${module}/actions/`) &&
         path.startsWith(`${target}/actions/`) &&
@@ -96,4 +95,13 @@ function violatesLayer(file, path, node) {
   return (
     !node.specifiers?.length || node.specifiers.some((item) => item.importKind !== 'type' && item.exportKind !== 'type')
   )
+}
+
+function layerData(file, path) {
+  const [from, to] = [file, path].map((name) => name.split('/')[1])
+  const advice =
+    to === 'listeners'
+      ? 'Dispatch the workflow directly, or emit the event the listener reacts to.'
+      : 'Let the caller coordinate the use case; use import type for a result shape.'
+  return { from, to, advice }
 }

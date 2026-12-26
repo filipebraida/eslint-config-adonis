@@ -84,7 +84,8 @@ export const SIZE_LIMITS = [
   {
     files: layer('services'),
     max: 120,
-    advice: 'A service function does one thing: split it by step, and move domain rules to the model.',
+    advice:
+      'A service method does one cohesive operation: name its steps as private methods, and move the invariants of one entity to its model.',
   },
   {
     files: layer('jobs'),

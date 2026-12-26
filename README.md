@@ -11,9 +11,9 @@ agent. Every message says where the code goes, not only what is wrong:
 ```
 app/actions/publish_post.ts
   12:5  error  `handle` has 96 lines of code (max 80 here). Move domain rules to the
-               model, the reads that decide to a query, the effects to an event; split
-               independent writes into their own actions; name the remaining steps as
-               private methods after the domain step  adonis/function-size
+               model, reads to a query and effects to a job or workflow. Name private
+               methods after the domain step (`#reserveSeat()`, never
+               `#processData()`)  adonis/function-size
 ```
 
 ## Install
@@ -41,7 +41,8 @@ Requires Node 24+ (as AdonisJS 7) and ESLint 10.
   the model and throws a documented domain exception to refuse; a query only
   reads; a controller authorizes first, validates, delegates and responds,
   with CRUD methods only or a single `handle()` for a verb; a policy decides;
-  `services/` holds providers, not loose functions; data leaves through a
+  `services/` holds cohesive operations and
+  integrations as classes, not loose functions; data leaves through a
   transformer.
 - **Side effects.** Never inside a transaction or a request: a job or
   workflow does the effect, scheduled after the commit by the action (one
@@ -251,16 +252,16 @@ says where the extra code belongs. The limits (`SIZE_LIMITS` in
 `presets/adonis.js`) sit above what the model projects write, so a function
 past them is usually doing another layer's work:
 
-| Layer                          | Max           | Where the excess goes                                                                                                                                               |
-| ------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| actions                        | 80            | domain rules to the model, reads to a query, effects to a job or an event, independent writes to their own actions, steps to private methods named after the domain |
-| controllers                    | 100           | authorize, validate, delegate, transform, respond; the rest to the action, the query or the transformer                                                             |
-| queries                        | 130           | repeated filters to model scopes, screen blocks to their own queries                                                                                                |
-| services                       | 120           | one function per step                                                                                                                                               |
-| jobs                           | 60            | the decision to a query, the write to an action                                                                                                                     |
-| listeners                      | 20            | only the dispatch                                                                                                                                                   |
-| models, policies, transformers | 40            | one method per rule, verb or screen                                                                                                                                 |
-| pages, components, layouts     | 200 (warning) | one component per block in `components/<resource>/`                                                                                                                 |
+| Layer                          | Max           | Where the excess goes                                                                                                      |
+| ------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| actions                        | 80            | domain rules to the model, reads to a query, effects to a job or workflow, steps to private methods named after the domain |
+| controllers                    | 100           | authorize, validate, delegate, transform, respond; the rest to the action, the query or the transformer                    |
+| queries                        | 130           | repeated filters to model scopes, screen blocks to their own queries                                                       |
+| services                       | 120           | steps to private methods, invariants of one entity to its model                                                            |
+| jobs                           | 60            | the decision to a query, the write to an action                                                                            |
+| listeners                      | 20            | only the dispatch                                                                                                          |
+| models, policies, transformers | 40            | one method per rule, verb or screen                                                                                        |
+| pages, components, layouts     | 200 (warning) | one component per block in `components/<resource>/`                                                                        |
 
 When none of that applies, disable the rule on that function with the reason
 in the comment. `max-depth` is 3 in `app/`, `inertia/` and `start/`: past it,
