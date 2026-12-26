@@ -228,6 +228,82 @@ written as `async` or typed `Promise<...>`. It reads the syntax, not the types:
 
 Do not wrap a function in a class only to pass the rule.
 
+### Upgrading from 0.8.0 to 0.9.0
+
+New options, both off by default: `auditedWrites` and `boundaries.entrypoints`.
+No rule was renamed or removed, but some defaults changed. With `aliasesOnly`,
+`eslint --fix` now writes the alias when the target is certain.
+
+Stricter, and may report code that passed before:
+
+- An unknown or malformed option of `adonis()` or `ui()` throws.
+- `route-param-matcher` checks `router.resource()` and `start/routes/**`.
+- `no-emit-in-transaction` also reports mail, notifications, broadcasts and
+  `fetch`; `trx.after('commit', ...)` passes.
+- `no-query-in-loop` also reports `row.load('x')` and
+  `row.related('x').query()`. The iterable of the loop and `while` pass.
+- `page-props-from-generated` also checks a type written in the signature of the
+  page (`({ post }: { post: PostRow })`) and a type of any name the page uses.
+- `action-no-external-effects` also reports `mail.use('x').send()` and
+  `globalThis.fetch()`; `no-raw-datetime-in-query`, a `DateTime` inside
+  `whereBetween()`.
+- `ui-no-raw-url` also reports `fetch('/x')`, `location` and `router.prefetch`.
+- `job-writes-through-action` also reports `Model.query().update()`, and the rules
+  that look at an import path accept any alias prefix, such as `#my-shop/`.
+
+More precise, so a local override may no longer be needed:
+
+- `redirect-by-route` accepts `toPath(url)` with a value known only at runtime.
+- `services-export-provider` reports only functions written as `async` or typed
+  `Promise<...>`. This relaxes the convention on purpose: see its limits above.
+- `no-app-uuid` reports only a value that becomes the `id` or `uuid` of a row.
+- `query-no-writes`, `spec-upload-needs-drive-fake`, `ui-no-role-flags`,
+  `action-no-status-result`, `controller-authorizes-first` and
+  `foreign-key-on-delete` report fewer false or repeated errors.
+- `no-agentic-comments` accepts Cloudflare R2 and colors such as `#000000`;
+  `spec-no-raw-fs` accepts `redis.unlink()`.
+
+`@eslint-react/rules-of-hooks` and `@eslint-react/exhaustive-deps` are off:
+`react-hooks` reports the same errors. If the app turned off, or suppressed, only
+the `@eslint-react` id, the `react-hooks` one was already reporting too and
+nothing changes; remove the old entry (`--prune-suppressions`). An override that
+turns the `@eslint-react` id on brings the duplicate back. The other rules both
+plugins name alike (`purity`, `set-state-in-effect`, `static-components`,
+`use-memo`, `error-boundaries`, `set-state-in-render`, `unsupported-syntax`) stay
+on in both, since each finds cases the other misses, so an error may appear twice.
+
+`eslint --cache` now notices a new version of this package. Before, a release
+that changed only a JavaScript rule kept the cached results: delete the cache
+once if you upgrade between older versions.
+
+### Adopting the preset in an existing app
+
+Use ESLint's own [bulk suppressions](https://eslint.org/docs/latest/use/suppressions)
+to accept the current violations and block new ones:
+
+```bash
+pnpm eslint . --suppress-all        # or --suppress-rule adonis/<id>
+pnpm eslint . --prune-suppressions  # after fixing some
+```
+
+Commit `eslint-suppressions.json`. It stores a count per file and rule, so one
+violation fixed and another added in the same file goes unnoticed, and a renamed
+file loses its entry. Warnings are never suppressed. Let only CI fail on unused
+suppressions; a commit hook that lints staged files can pass
+`--pass-on-unpruned-suppressions`.
+
+### Text in the screens
+
+The preset does not check for hard-coded text. When every screen is translated,
+`eslint-plugin-react`, already loaded by `ui()`, does it:
+
+```js
+{
+  files: ['app/*/ui/**/*.tsx'],
+  rules: { 'react/jsx-no-literals': ['error', { allowedStrings: ['·', '—', '/', '%'] }] },
+}
+```
+
 ### Upgrading from 0.7.0 to 0.8.0
 
 No new option is on by default, and no rule was renamed or removed.
