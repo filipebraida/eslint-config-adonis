@@ -158,6 +158,25 @@ transformers and validators cannot import workflows. Explicit type-only edges
 are exempt from these extra checks, but still respect module dependencies and
 the existing action-to-action restriction. The option defaults to `false`.
 
+The check sees the direct import only. It does not follow a dependency injected
+through the container, a computed `import()` or a barrel in an allowed folder,
+and it does not judge whether a service has a responsibility of its own.
+
+### Upgrading from 0.7.0 to 0.8.0
+
+No new option is on by default, and no rule was renamed or removed.
+
+- `boundaries.layers: true` is new. Turn it on in its own change: move the
+  coordination to the caller instead of listing the file in `composition`,
+  which does not lift this check.
+- `redirect-by-route` accepts `router.on('/').redirect('posts.index')`, whose
+  argument is a route name. URLs are still reported; drop any override added
+  for that case. It now also reports `redirectToPath('/x')`: that method is for
+  URLs outside the app.
+- The messages of `module-boundaries`, `no-emit-in-transaction`,
+  `services-export-provider`, `action-no-authorization` and `function-size`
+  changed. Update tools that match on their text.
+
 ### Upgrading from 0.6.2 to 0.7.0
 
 Enable `boundaries` and `aliasesOnly` separately so that dependency violations
