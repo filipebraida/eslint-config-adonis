@@ -447,7 +447,7 @@ invert the condition and return early.
    layout-agnostic rule runs with both. The suite also fails when a rule has no test file, its YAML has a
    duplicated key, or its id does not match the file name.
 
-4. Run `pnpm catalog` to rewrite the catalog in this README. The suite fails
+4. Run `pnpm run catalog` to rewrite the catalog in this README. The suite fails
    while it is stale, or while a rule has no `metadata.description`.
 
 A rule that ast-grep cannot express is an ESLint rule in JS next to the YAML

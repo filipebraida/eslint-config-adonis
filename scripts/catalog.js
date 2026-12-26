@@ -1,6 +1,6 @@
 // Writes the rule catalog into README.md from the rules themselves: the
 // `metadata.description` of each YAML rule and the `meta.docs.description` of
-// each JS rule. `pnpm catalog` rewrites it; the test fails when it is stale.
+// each JS rule. `pnpm run catalog` rewrites it; the test fails when it is stale.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
