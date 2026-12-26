@@ -37,6 +37,7 @@ rule:
         stopBy: end
         any:
           - pattern: router.resource($PATH, $CONTROLLER)
+          - pattern: router.shallowResource($PATH, $CONTROLLER)
           - all:
               - matches: same-controller
               - any:

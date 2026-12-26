@@ -11,4 +11,4 @@ rule:
   not:
     any:
       - regex: '^export\s+default\b'
-      - regex: '^export\s+type\b'
+      - regex: '^export\s+(type|interface)\b'

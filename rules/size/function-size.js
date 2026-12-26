@@ -24,8 +24,10 @@ function isCommentOnly(text, line, commentLines) {
 function nameOf(node) {
   const parent = node.parent
   if (node.id?.name) return node.id.name
-  if (parent?.type === 'MethodDefinition' || parent?.type === 'Property') return parent.key.name ?? 'function'
+  if (['MethodDefinition', 'PropertyDefinition', 'Property'].includes(parent?.type))
+    return parent.key.name ?? 'function'
   if (parent?.type === 'VariableDeclarator') return parent.id.name ?? 'function'
+  if (parent?.type === 'ExportDefaultDeclaration') return 'default'
   return null
 }
 

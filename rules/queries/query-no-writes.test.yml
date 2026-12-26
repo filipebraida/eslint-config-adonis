@@ -5,6 +5,13 @@ valid:
   - { file: app/queries/post_statement.ts, code: 'Review.query().where("x", 1).first()' }
   - { file: app/queries/post_statement.ts, code: 'const saved = reviews.filter((v) => v.saved)' }
   - { file: app/actions/register_review.ts, code: 'review.save()' }
+  # The same names on values that are not rows.
+  - file: app/shop/queries/q.ts
+    code: "const months = new Array(12).fill(0)\nseen.delete(id)\nconst key = createHash('sha256').update(text).digest('hex')"
+  - file: app/shop/queries/q.ts
+    code: "const catalog = await Collection.create({ schema })\nconst id = Buffer.from(text)"
+  - file: app/shop/queries/q.ts
+    code: "const all = defaults.merge(filters)"
 invalid:
   - { file: app/queries/roles.ts, code: "await user.related('roles').sync(ids)" }
   - { file: app/shop/queries/orders.ts, code: "await order.related('customer').associate(customer)" }
@@ -14,3 +21,24 @@ invalid:
   - { file: app/queries/x.ts, code: 'Review.create({})' }
   - { file: app/queries/x.ts, code: 'Review.query().where("id", 1).update({ a: 1 })' }
   - { file: app/queries/x.ts, code: 'db.from("reviews").del()' }
+  - file: app/shop/queries/q.ts
+    code: "await Post.query().where('id', 1).increment('views', 1)"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await post.saveQuietly()"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await Post.createQuietly({ a: 1 })"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await Post.fetchOrCreateMany('id', rows)"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await db.table('posts').multiInsert(rows)"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await user.related('posts').create({ a: 1 })"
+    errors: 1
+  - file: app/shop/queries/q.ts
+    code: "await Post.query().where('id', 1).delete()"
+    errors: 1

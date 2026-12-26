@@ -9,13 +9,40 @@ valid:
     code: "function sign(x: string) { return x }\nexport default class PaymentGateway { charge() { return sign(1) } }"
   - file: app/core/utils/internal_path.ts
     code: 'export function isSafeInternalPath(path: string) { return path }'
+  # Pure domain functions: nothing to swap in a test.
+  - file: app/shop/services/hour_split.ts
+    code: "export function splitPreset(hours: number): number[] { return [hours] }\nexport const totalOf = (split: number[]) => split.length"
+  - file: app/services/slug.ts
+    code: "export default function slugify(text: string) { return text.toLowerCase() }"
+  - file: app/shop/services/s.ts
+    code: "export function total(xs: number[]): number { return 1 }"
+  - file: app/shop/services/s.ts
+    code: "export function memo(): Map<string, Promise<number>> { return cache }"
+  # Known limits: the rule reads the syntax, so I/O that is synchronous or whose promise is inferred passes.
+  - file: app/shop/services/s.ts
+    code: "export function saveConfiguration(data: string) { writeFileSync('config.json', data) }"
+  - file: app/shop/services/s.ts
+    code: "export function loadOrders() { return Order.query().exec() }"
 invalid:
-  - file: app/auth/services/internal_path.ts
-    code: 'export function isSafeInternalPath(path?: string | null): path is string { return !!path }'
+  # The other side of the limit: `async` is reported even when nothing is awaited.
+  - file: app/shop/services/s.ts
+    code: "export async function calculateTotal(values: number[]) { return values.reduce((total, value) => total + value, 0) }"
+    errors: 1
   - file: app/users/services/global_permissions.ts
     code: "export type GlobalPermissions = { a: boolean }\nexport async function globalPermissions(user: User) { return { a: true } }"
     errors: 1
-  - file: app/services/slug.ts
-    code: 'export const slugify = (text: string) => text.toLowerCase()'
-  - file: app/common/services/mail_context.ts
-    code: 'export default function mailContext() { return {} }'
+  - file: app/shop/services/hour_split.ts
+    code: "export const send = async (x: string) => fetch(x)"
+    errors: 1
+  - file: app/shop/services/hour_split.ts
+    code: "export default async function (x: string) { return fetch(x) }"
+    errors: 1
+  - file: app/shop/services/hour_split.ts
+    code: "export async function* rows() { yield await next() }"
+    errors: 1
+  - file: app/shop/services/s.ts
+    code: "export function rolesOf(ref: Ref): Promise<Role[]> { return load(ref) }"
+    errors: 1
+  - file: app/shop/services/s.ts
+    code: "export const rolesOf = (ref: Ref): Promise<Role[]> => load(ref)"
+    errors: 1

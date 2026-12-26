@@ -10,8 +10,8 @@ rule:
   any:
     - kind: import_statement
       not: { regex: '^import\s+type\b' }
-      has: { field: source, pattern: $SOURCE, regex: '^[''"](#actions/|#[a-z_]+/actions/|\.\.?/(.*/)?actions/)' }
+      has: { field: source, pattern: $SOURCE, regex: '^[''"](#([\w-]+/)*actions/|\.\.?/(.*/)?actions/)' }
     - kind: call_expression
       all:
         - has: { field: function, kind: import }
-        - has: { field: arguments, has: { pattern: $SOURCE, regex: '^[''"`](#actions/|#[a-z_]+/actions/|\.\.?/(.*/)?actions/)' } }
+        - has: { field: arguments, has: { pattern: $SOURCE, regex: '^[''"`](#([\w-]+/)*actions/|\.\.?/(.*/)?actions/)' } }

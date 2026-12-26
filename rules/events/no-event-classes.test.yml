@@ -24,3 +24,6 @@ invalid:
     code: "import MessagePostedEvent from '#channels/events/message_posted_event'"
   - file: app/events/order_placed.ts
     code: 'export default class OrderPlaced extends BaseEvent {}'
+  - file: app/shop/actions/a.ts
+    code: "import X from '#app/auth/events/x'"
+    errors: 1

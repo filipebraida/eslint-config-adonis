@@ -13,4 +13,6 @@ rule:
     any:
       - { kind: identifier, pattern: $FN, regex: '^(writeFileSync|writeFile|unlinkSync|unlink|rmSync|rm)$' }
       - kind: member_expression
+        # redis.unlink(key) removes a key.
+        not: { has: { field: object, regex: '^(\w+\.)?redis\b' } }
         has: { field: property, pattern: $FN, regex: '^(writeFileSync|writeFile|unlinkSync|unlink|rmSync|rm)$' }

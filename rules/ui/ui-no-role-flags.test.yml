@@ -7,6 +7,12 @@ valid:
     code: 'const isAdmin = user.role === "admin"'
   - file: inertia/pages/posts/index.tsx
     code: "const visible = post.status === 'published'"
+  # The role is the data of a form, not a decision.
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "const selected = role === option.value"
+  # A predicate of the record.
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "return post.isOwner ? <Edit /> : null"
 invalid:
   - file: inertia/pages/posts/index.tsx
     code: "export default function P({ user }) { return user.role === 'editor' ? <Edit /> : null }"
@@ -20,3 +26,6 @@ invalid:
     code: "type Props = { isStaff: boolean }"
   - file: inertia/components/menu.tsx
     code: "const isSuperAdmin = auth.role === 'root'"
+  - file: app/shop/ui/pages/orders/index.tsx
+    code: "if (user.role === ROLES.ADMIN) show()"
+    errors: 1

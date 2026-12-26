@@ -5,7 +5,7 @@ severity: error
 metadata:
   description: "`mail`, `emitter`, `drive` and `facteur` fakes are created with `using`; no `.restore()`"
 message: '`$X.$METHOD()` outside a `using` declaration: the fake is restored by hand, or not at all, and leaks into the next test when an assertion throws first.'
-note: 'Write `using fake = $X.fake()` inside the test: the fake is restored when the test ends, even on failure, so `$X.restore()` is never needed.'
+note: 'Write `using fake = mail.fake()` inside the test: the fake is restored when the test ends, even on failure, so `.restore()` is never needed.'
 rule:
   any:
     # mail.fake() as a statement, or in a const/let

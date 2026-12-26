@@ -2,7 +2,20 @@ valid:
   - { file: app/actions/create_invite.ts, code: "const invite = await Invite.create({ email }, { client: trx })\nawait invite.refresh()" }
   - { file: app/services/x.ts, code: "import { createHash } from 'node:crypto'" }
   - { file: app/shop/ui/hooks/use_uploads.ts, code: "const key = crypto.randomUUID()" }
+  # Not the identifier of a row.
+  - file: app/shop/services/pdf.ts
+    code: "import { randomUUID } from 'node:crypto'\nconst file = join(tmpdir(), `${randomUUID()}.pdf`)"
+  - file: app/shop/actions/a.ts
+    code: "await Message.create({ externalId: `local:${randomUUID()}`, password: randomUUID() })"
 invalid:
   - { file: app/actions/create_invite.ts, code: "const id = randomUUID()" }
   - { file: app/shop/actions/create_invite.ts, code: "const id = crypto.randomUUID()" }
-  - { file: app/actions/a.ts, code: "import { v4 } from 'uuid'", errors: 1 }
+  - file: app/shop/actions/a.ts
+    code: "await Post.create({ uuid: v4() })"
+    errors: 1
+  - file: app/shop/actions/a.ts
+    code: "post.uuid = randomUUID()"
+    errors: 1
+  - file: app/models/role.ts
+    code: "Role.firstOrCreate({ name }, { id: randomUUID() })"
+    errors: 1

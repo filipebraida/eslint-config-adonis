@@ -9,6 +9,9 @@ valid:
     code: "export const upload = (client) => client.post('/x').file('photo', Buffer.from('x'))"
   - file: app/shop/tests/unit/transformers/document.spec.ts
     code: "test('x', async () => { doc.file = await attachmentManager.createFromBuffer(Buffer.from('x'), 'a.png')\nconst out = new DocumentTransformer(doc).toObject() })"
+  # A method of the domain with the same name.
+  - file: app/shop/tests/functional/orders/store.spec.ts
+    code: "test('x', async ({ client }) => { await reader.read(inbound.file('a.png'))\nawait client.get('/') })"
 invalid:
   - file: tests/functional/articles/store.spec.ts
     code: "test('x', async ({ client }) => { await client.post('/articles').file('photo', Buffer.from('x')) })"
@@ -21,3 +24,6 @@ invalid:
     code: "test('x', async () => { doc.file = await attachmentManager.createFromBuffer(Buffer.from('x'), 'a.png')\nawait doc.save() })"
   - file: tests/unit/actions/attach.spec.ts
     code: "test('x', async () => { doc.file = await createFromFile(file)\nawait doc.save() })"
+  - file: app/shop/tests/functional/orders/store.spec.ts
+    code: "test('x', async ({ client }) => { await client.post('/a').loginAs(user).fields({ a: 1 }).file('photo', x) })"
+    errors: 1

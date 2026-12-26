@@ -6,3 +6,9 @@ invalid:
     code: "this.schema.createTable('comments', (table) => {\n  table.integer('post_id').unsigned().references('id').inTable('posts')\n})"
   - file: app/shop/database/migrations/1_a.ts
     code: "this.schema.alterTable('a', (t) => {\n  t.integer('b_id').references('b.id')\n})"
+  - file: database/migrations/2_a.ts
+    code: "this.schema.createTable('a', (t) => {\n  t.integer('b_id').references('b.id')\n  t.integer('c_id').references('c.id').onDelete('CASCADE')\n  t.integer('d_id').references('d.id')\n})"
+    errors: 2
+  - file: database/migrations/2_a.ts
+    code: "this.schema.createTable('a', (t) => {\n  t.integer('b_id').references('b.id')\n})"
+    errors: 1

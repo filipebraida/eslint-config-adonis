@@ -12,3 +12,6 @@ invalid:
     code: "const MarkSeen = () => import('#notifications/actions/mark_seen')"
   - file: app/middleware/silent_auth_middleware.ts
     code: "import TouchSession from '#actions/touch_session'"
+  - file: app/core/middleware/a_middleware.ts
+    code: "import X from '#app/auth/actions/x'"
+    errors: 1

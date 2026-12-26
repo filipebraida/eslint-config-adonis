@@ -3,20 +3,44 @@ language: typescript
 files: ['app/queries/**/*.ts', 'app/*/queries/**/*.ts']
 severity: error
 metadata:
-  description: "Queries never call `save`, `create`, `update`, `delete`, `merge`..."
+  description: "Queries never call `save`, `create`, `update`, `delete`, `sync`..."
 message: '`.$METHOD()` in a query.'
 note: 'A query only reads; writes go to an action in app/actions/<verb>_<object>.ts.'
+utils:
+  model:
+    kind: identifier
+    regex: '^[A-Z]'
+    not: { regex: '^(Object|Array|Promise|Map|Set|Reflect|Symbol|Buffer|Collection)$' }
+  # Post.query().where(...), db.from('posts'), post.related('tags').query()
+  query-chain:
+    kind: call_expression
+    has: { field: function, has: { stopBy: end, kind: property_identifier, regex: '^(query|from|table|insertQuery)$' } }
 rule:
   kind: call_expression
-  has:
-    field: function
-    kind: member_expression
-    any:
-      - has:
-          field: property
-          pattern: $METHOD
-          regex: '^(save|delete|create|createMany|updateOrCreate|updateOrCreateMany|firstOrCreate|merge|fill|insert|update|del|truncate)$'
-      # Generic names like sync and attach only imply writes on a relation.
-      - all:
+  any:
+    # post.save(), Post.query().where(...).delete(); seen.delete(key) takes an argument and is not a write.
+    - all:
+        - has: { field: function, kind: member_expression, has: { field: property, pattern: $METHOD, regex: '^(save|saveQuietly|delete|deleteQuietly|del)$' } }
+        - not: { has: { field: arguments, has: { nthChild: 1 } } }
+    # Post.create({}), Post.fetchOrCreateMany(...)
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, matches: model }
+          - has: { field: property, pattern: $METHOD, regex: '^(create|createMany|createQuietly|createManyQuietly|updateOrCreate|updateOrCreateMany|firstOrCreate|fetchOrCreateMany|truncate)$' }
+    # Post.query().where(...).update({}), db.table('posts').insert({}); createHash().update(text) has no query.
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, matches: query-chain }
+          - has: { field: property, pattern: $METHOD, regex: '^(update|increment|decrement|insert|multiInsert)$' }
+    # Generic names like sync, attach and create only imply writes on a relation.
+    - has:
+        field: function
+        kind: member_expression
+        all:
           - has: { field: object, pattern: '$MODEL.related($$$)' }
-          - has: { field: property, pattern: $METHOD, regex: '^(saveMany|associate|dissociate|attach|detach|sync)$' }
+          - has: { field: property, pattern: $METHOD, regex: '^(save|saveMany|create|createMany|firstOrCreate|updateOrCreate|updateOrCreateMany|associate|dissociate|attach|detach|sync)$' }
+    - has: { field: function, pattern: db.truncate }

@@ -6,6 +6,17 @@ valid:
   - { file: app/auth/routes.ts, code: "router\n  .on('/posts/:id')\n  .redirect('posts.show', { id: 1 }, { status: 301 })\n  .as('home')" }
   - { file: start/routes.ts, code: "router.on('/docs').redirectToPath('https://docs.example.com/start')" }
   - { file: start/routes.ts, code: "router.on('/cdn').redirectToPath('//cdn.example.com/x')" }
+  # A path validated at runtime has no route name.
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().toPath(returnTo)"
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().toPath(new ReturnTo(session).take('web'))"
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().toPath('https://sso.example.com')"
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect('https://sso.example.com/start')"
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect(`${issuer}/authorize`)"
 invalid:
   - { file: start/routes.ts, code: "router.on('/').redirectToPath('/login')", errors: 1 }
   - { file: start/routes.ts, code: "router.on('/home').redirectToPath('/')", errors: 1 }
@@ -21,3 +32,12 @@ invalid:
   - { file: app/controllers/posts_controller.ts, code: "return response.redirect('/posts')" }
   - { file: app/shop/controllers/web/orders_controller.ts, code: "return response.redirect(`/orders/${id}`)" }
   - { file: app/middleware/auth_middleware.ts, code: "return ctx.response.redirect().toPath('/login')" }
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().toPath(`/orders/${id}`)"
+    errors: 1
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().withQs().toPath('/orders')"
+    errors: 1
+  - file: app/shop/controllers/a_controller.ts
+    code: "return response.redirect().status(301).toPath('/orders')"
+    errors: 1

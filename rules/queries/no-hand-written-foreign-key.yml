@@ -6,7 +6,7 @@ severity: error
 metadata:
   description: "No foreign key written by hand from an instance at hand: `.where('postId', post.id)` and `create({ postId: post.id })` go through `post.related('<relation>')`"
 message: '`$KEY` filled by hand from `$INST.id`: the instance is at hand, go through its relation.'
-note: 'Read with `$INST.related(''<relation>'').query()` and write with `$INST.related(''<relation>'').create({...})`; declare the relation on the model if it is missing. Inside a transaction the instance carries the client: load it with `{ client: trx }` or call `$INST.useTransaction(trx)` before `related()`, or the relation runs outside the transaction. A second parent set on a `related()` call is fine; with only the id (no instance), filtering by the column is fine too.'
+note: 'Read with `post.related(''comments'').query()` and write with `post.related(''comments'').create({...})`; declare the relation on the model if it is missing. Inside a transaction the instance carries the client: load it with `{ client: trx }` or call `post.useTransaction(trx)` before `related()`, or the relation runs outside the transaction. A second parent set on a `related()` call is fine; with only the id (no instance), filtering by the column is fine too.'
 utils:
   # post.id: an identifier, never `this.id`, `params.id` nor a bare `postId`.
   instance-id:

@@ -21,3 +21,11 @@ rule:
         stopBy: end
         kind: call_expression
         has: { field: function, kind: member_expression, has: { field: property, regex: '^authorize$' } }
+    # Authorized before too: this second decision depends on the validated body.
+    not:
+      follows:
+        stopBy: end
+        has:
+          stopBy: end
+          kind: call_expression
+          has: { field: function, kind: member_expression, has: { field: property, regex: '^authorize$' } }

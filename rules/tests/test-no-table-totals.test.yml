@@ -117,3 +117,6 @@ invalid:
     code: "test('x', async () => { const user = await UserFactory.merge({ email: 'reset-alvo@example.test' }).create() })"
   - file: app/auth/tests/unit/actions/authenticate_with_social.spec.ts
     code: "test('x', async ({ db }) => { await db.assertHas('users', { email: 'ja-existe@example.test' }, 1) })"
+  - file: app/shop/tests/functional/orders/store.spec.ts
+    code: "import S from '#app/auth/database/seeders/x_seeder'"
+    errors: 1

@@ -9,4 +9,4 @@ note: 'A migration runs against the schema of its own time; the model follows to
 rule:
   kind: import_statement
   not: { regex: '^import\s+type\b' }
-  has: { field: source, pattern: $SOURCE, regex: '^[''"](#models/|#[a-z_]+/models/|\.\.?/.*models/)' }
+  has: { field: source, pattern: $SOURCE, regex: '^[''"](#([\w-]+/)*models/|\.\.?/.*models/)' }

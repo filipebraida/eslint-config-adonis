@@ -15,6 +15,12 @@ valid:
     code: "export default class PlaceOrder { async handle() { return Order.create({ status: 'draft' }) } }"
   - file: app/orders/queries/x.ts
     code: "export type R = { status: 'ok' }"
+  # A literal status in the input.
+  - file: app/shop/actions/a.ts
+    code: "interface PublishInput { status: 'draft' | 'published' }\nexport default class X { async handle(input: PublishInput): Promise<Post> { return post } }"
+  # A status written to rows.
+  - file: app/shop/actions/a.ts
+    code: "export default class X { async handle(rows) { await Post.createMany(rows.map((row) => ({ title: row, status: 'draft' }))) } }"
 invalid:
   - file: app/cards/actions/answer_card.ts
     code: |
@@ -40,3 +46,6 @@ invalid:
         }
       }
     errors: 2
+  - file: app/shop/actions/a.ts
+    code: "export default class X { async handle() { return db.transaction(async (trx) => ({ status: 'archived' })) } }"
+    errors: 1

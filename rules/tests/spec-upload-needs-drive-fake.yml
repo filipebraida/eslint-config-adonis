@@ -17,7 +17,11 @@ rule:
             has:
               field: function
               kind: member_expression
-              has: { field: property, regex: '^(file|setInputFiles)$' }
+              any:
+                - has: { field: property, regex: '^setInputFiles$' }
+                - all:
+                    - has: { field: property, regex: '^file$' }
+                    - has: { field: object, regex: '^(\w+\.)?client\s*\.' }
         # An attachment only reaches the disk when its model is saved.
         - all:
             - has:

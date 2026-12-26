@@ -17,4 +17,4 @@ rule:
             has: { kind: extends_clause, has: { field: value, regex: '^BaseEvent$' } }
     # import ProjectCreatedEvent from '#projects/events/project_created_event'
     - kind: import_statement
-      has: { field: source, pattern: $SOURCE, regex: '^[''"](#events/|#[a-z_]+/events/|\.\.?/(.*/)?events/)' }
+      has: { field: source, pattern: $SOURCE, regex: '^[''"](#([\w-]+/)*events/|\.\.?/(.*/)?events/)' }

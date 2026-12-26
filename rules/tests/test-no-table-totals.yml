@@ -97,7 +97,7 @@ rule:
                 - has: { field: value, matches: awaited-whole-table }
     # import SandboxSeeder from '#deliveries/database/seeders/sandbox_seeder'
     - kind: import_statement
-      has: { field: source, pattern: $READ, regex: '^[''"](#seeders/|#database/seeders/|#[a-z_]+/database/seeders/|\.\.?/(.*/)?seeders/)' }
+      has: { field: source, pattern: $READ, regex: '^[''"](#([\w-]+/)*seeders/|\.\.?/(.*/)?seeders/)' }
     # ProjectFactory.merge({ name: 'orders-hub' }), UserFactory.create({ email: 'x@example.test' })
     - kind: pair
       pattern: $READ

@@ -5,7 +5,7 @@ severity: error
 metadata:
   description: "Every `router.get/post/...` has `.as()` (on the route or an enclosing group)"
 message: 'Route `$PATH` without a name.'
-note: 'Name every route with `.as(''posts.show'')`, and build every URL from the name (`urlFor`, `<Link route>`, `toRoute`). An unnamed route cannot be linked by name, and a path change breaks its callers silently. `router.resource` names its routes by itself.'
+note: 'Name every route with `.as(''posts.show'')`, and build every URL from the name (`urlFor`, `<Link route>`, `toRoute`). Without one, AdonisJS takes the name from the controller class, so renaming the class breaks the links, two modules can collide, and a closure has no name at all. `router.resource` names its routes by itself.'
 rule:
   kind: call_expression
   all:

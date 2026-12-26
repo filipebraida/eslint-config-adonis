@@ -32,6 +32,8 @@ valid:
       router.put('/orders/:id/notes/:noteId', [controllers.orders.Notes, 'update']).as('orders.notes.update')
   - file: app/orders/routes.ts
     code: "router.get('/orders/:id', [controllers.orders.Orders, 'show']).as('orders.show')"
+  - file: start/routes.ts
+    code: "router.shallowResource('posts.comments', controllers.Comments).only(['index'])\nrouter.post('/comments', [controllers.Comments, 'store'])"
 invalid:
   - file: app/deliveries/routes.ts
     code: "router.post('/:project_id/deliveries/:delivery_id/stage', [DeliveryStage, 'store']).as('projects.deliveries.stage.store')"

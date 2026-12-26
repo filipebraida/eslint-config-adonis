@@ -3,3 +3,6 @@ valid:
 invalid:
   - { file: app/queries/list_posts.ts, code: "export default class ListPosts { handle() { return db.transaction(async (trx) => Post.query({ client: trx })) } }" }
   - { file: app/shop/queries/find_page.ts, code: "const trx = await db.transaction()" }
+  - file: app/shop/queries/q.ts
+    code: "export default class Q { async handle() { return await db.transaction<Post>(async (trx) => load(trx)) } }"
+    errors: 1

@@ -42,7 +42,7 @@ Requires Node 24+ (as AdonisJS 7) and ESLint 10.
   reads; a controller authorizes first, validates, delegates and responds,
   with CRUD methods only or a single `handle()` for a verb; a policy decides;
   `services/` holds cohesive operations and
-  integrations as classes, not loose functions; data leaves through a
+  integrations as classes, not loose async functions; data leaves through a
   transformer.
 - **Side effects.** Never inside a transaction or a request: a job or
   workflow does the effect, scheduled after the commit by the action (one
@@ -161,6 +161,22 @@ the existing action-to-action restriction. The option defaults to `false`.
 The check sees the direct import only. It does not follow a dependency injected
 through the container, a computed `import()` or a barrel in an allowed folder,
 and it does not judge whether a service has a responsibility of its own.
+
+### Functions in `services/`
+
+A service is a cohesive domain operation with no natural owner, or a technical
+integration. What belongs to one use case stays in its action, an invariant of
+an entity on its model, a read in a query. A pure function needs no class.
+
+`services-export-provider` checks only a small part of that: an exported function
+written as `async` or typed `Promise<...>`. It reads the syntax, not the types:
+
+- `export function loadOrders() { return Order.query().exec() }` passes, since
+  its promise is inferred, and so does synchronous I/O such as `writeFileSync`.
+- `export async function total(values: number[])` is reported even when it awaits
+  nothing. Drop the `async`.
+
+Do not wrap a function in a class only to pass the rule.
 
 ### Upgrading from 0.7.0 to 0.8.0
 
@@ -300,7 +316,7 @@ invert the condition and return early.
 | structure | `middleware-file-suffix` | Files in `middleware/` end in `_middleware.ts`, as `make:middleware` writes them |
 | structure | `no-generic-names` | No folder or file named utils, helpers, common, shared or misc at any depth in `app/` or `inertia/` (except the one `utils` of the app, `app/utils/` or `app/core/utils/`, shadcn's `inertia/lib/utils.ts` and the test helpers in `app/<module>/tests/helpers/`) |
 | structure | `policy-file-suffix` | Files in `policies/` end in `_policy.ts`, except `main.ts` and files declaring an abstract class |
-| structure | `services-export-provider` | `services/` holds domain operations or technical integrations as classes and contracts, not loose functions |
+| structure | `services-export-provider` | `services/` exports no loose function written as `async` or typed `Promise<...>`; it reads the syntax, not whether the function does I/O |
 | structure | `transformer-file-suffix` | Files in `transformers/` end in `_transformer.ts` |
 | actions | `action-handle-only` | An action exposes no public method besides `handle()` |
 | actions | `action-no-authorization` | Actions do not use `bouncer`; the controller authorizes through a policy |
@@ -315,7 +331,7 @@ invert the condition and return early.
 | queries | `no-query-in-loop` | No `Model.find*/query/all/first` inside a loop or a `.map/.forEach` callback (N+1) |
 | queries | `query-no-http-context` | Queries do not import `HttpContext` as a value (`import type` is fine) |
 | queries | `query-no-transaction` | Queries never open a transaction |
-| queries | `query-no-writes` | Queries never call `save`, `create`, `update`, `delete`, `merge`... |
+| queries | `query-no-writes` | Queries never call `save`, `create`, `update`, `delete`, `sync`... |
 | controllers | `controller-authorizes` | Every public method calls `bouncer.authorize()` / `bouncer.with(Policy).authorize()`, unless the class declares `static readonly public = true` |
 | controllers | `controller-authorizes-first` | `request.validateUsing()` never comes before `authorize()` |
 | controllers | `controller-crud-methods` | Public methods are only index, show, create, store, edit, update, destroy, or a single `handle()` alone; another verb is a single-action controller named verb_object |
@@ -323,7 +339,7 @@ invert the condition and return early.
 | controllers | `controller-no-inline-validator` | No `vine.create/compile/object` in a controller; validators live in `validators/` |
 | controllers | `controller-no-serialize` | No `.serialize()`/`.toJSON()` in a controller; data leaves through a transformer |
 | controllers | `policy-decides` | A policy method decides: it calls the authorizer (`this.authz.can`) or reads a parameter in a condition; a method open to every signed-in user takes no parameters and has a `/** */` above it saying who |
-| controllers | `redirect-by-route` | No `redirect('/x')`, `.toPath()` nor `redirectToPath('/x')`; redirect by route name |
+| controllers | `redirect-by-route` | No `redirect('/x')`, `.toPath('/x')` nor `redirectToPath('/x')`; redirect by route name (a path known only at runtime and an external URL pass) |
 | http | `enum-no-labels` | No `*_LABELS` map, `Record<…, string>` of display text or `label:` in `enums/`; labels are i18n keys `<module>.<enum>.<value>`; only in an app with `@adonisjs/i18n` (`adonis({ i18n })`) |
 | http | `no-ts-enum` | No TypeScript `enum`; a constant list in `enums/` |
 | http | `request-validated` | Controllers read input only through `request.validateUsing()`, never `request.all/input/only/except/body` |
@@ -343,7 +359,7 @@ invert the condition and return early.
 | database | `migration-jsonb` | `table.jsonb()`, never `table.json()`, in migrations, unless a comment above says a library manages the column |
 | database | `migration-no-app-import` | Migrations import nothing from the app (`#enums`, `#<module>/enums`, services...); models are `migration-no-model-import` |
 | database | `migration-no-model-import` | Migrations never import a model |
-| database | `no-app-uuid` | No `randomUUID()`, `v4()`, `v7()` in the server; the database generates the uuid |
+| database | `no-app-uuid` | No `randomUUID()`, `v4()`, `v7()` for the `id` or `uuid` of a row; the database generates it (a file name or an external id may use them) |
 | database | `no-raw-datetime-in-query` | No Luxon `DateTime` passed straight to `.where()`/`.update({...})`; call `.toSQL()` |
 | database | `raw-table-needs-reason` | `db.from/table/query/rawQuery` and `trx.from/table` only with a comment on the line above saying why the model is not used |
 | database | `uuid-column-v7` | The public `uuid` column defaults to `this.raw('uuidv7()')` |

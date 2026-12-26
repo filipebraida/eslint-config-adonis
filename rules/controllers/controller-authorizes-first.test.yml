@@ -5,6 +5,9 @@ valid:
     code: "export default class C { async update({ bouncer, request, params }) { const post = await new FindPost().handle({ id: params.id })\nawait bouncer.with(PostPolicy).authorize('update', post)\nconst payload = await request.validateUsing(updatePostValidator) } }"
   - file: app/controllers/sign_in_controller.ts
     code: "export default class C { static readonly public = true\nasync store({ request }) { const payload = await request.validateUsing(signInValidator) } }"
+  # The second decision depends on the validated body; the first came before it.
+  - file: app/shop/controllers/a_controller.ts
+    code: "export default class C { async update({ bouncer, request }) { await bouncer.with(P).authorize('update', post)\nconst data = await request.validateUsing(v)\nif (data.publish) await bouncer.with(P).authorize('publish', post) } }"
 invalid:
   - file: app/controllers/posts_controller.ts
     code: "export default class C { async store({ bouncer, request }) { const payload = await request.validateUsing(createPostValidator)\nawait bouncer.with(PostPolicy).authorize('create') } }"

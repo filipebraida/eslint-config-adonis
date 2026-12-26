@@ -7,4 +7,6 @@ metadata:
 message: 'Query opens a transaction.'
 note: 'A query only reads, and a read needs no transaction of its own. If it must see the caller''s writes, take the client as input (`{ client: trx }`); if it writes, it is an action.'
 rule:
-  pattern: $X.transaction($$$)
+  kind: call_expression
+  # A regex, because `await db.transaction<T>()` holds an await_expression where the member would be.
+  has: { field: function, regex: '\.transaction$' }

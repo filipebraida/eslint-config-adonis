@@ -4,23 +4,43 @@ files: ['app/**/*.ts', 'start/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "No `redirect('/x')`, `.toPath()` nor `redirectToPath('/x')`; redirect by route name"
+  description: "No `redirect('/x')`, `.toPath('/x')` nor `redirectToPath('/x')`; redirect by route name (a path known only at runtime and an external URL pass)"
 message: 'Redirect by URL string.'
-note: 'Redirect by route name, so a renamed route breaks the build: `response.redirect().toRoute(''posts.show'', { id })`, `.back()` when the origin is not fixed, or `router.on(''/'').redirect(''posts.index'')` in a routes file.'
+note: 'Redirect by route name, so a renamed route breaks the build: `response.redirect().toRoute(''posts.show'', { id })`, `.back()` when the origin is not fixed, or `router.on(''/'').redirect(''posts.index'')` in a routes file. `toPath()` is for a path known only at runtime (the saved return URL, checked as internal) or a URL outside the app.'
+utils:
+  # 'https://sso.example.com', `${issuer}/authorize`: outside the app, or known only at runtime.
+  outside-url:
+    any:
+      - { kind: string, regex: '^.(https?:)?//' }
+      - { kind: template_string, regex: '^`((https?:)?//|\$\{)' }
+  url-literal:
+    any: [{ kind: string }, { kind: template_string }]
 rule:
   any:
     - kind: call_expression
       all:
         - has: { field: function, kind: member_expression, has: { field: property, regex: '^redirect$' } }
-        - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }] } }
+        - has: { field: arguments, has: { nthChild: 1, matches: url-literal } }
         # router.on() returns a BriskRoute, whose redirect() takes a route name; a slash makes it a URL.
-        - not:
+        - any:
+            - all:
+                - not: { has: { field: function, has: { field: object, pattern: router.on($PATTERN) } } }
+                - not: { has: { field: arguments, has: { nthChild: 1, matches: outside-url } } }
+            - all:
+                - has: { field: function, has: { field: object, pattern: router.on($PATTERN) } }
+                - has: { field: arguments, has: { nthChild: 1, regex: '/' } }
+    # response.redirect().toPath('/x'), also after .status() or .withQs()
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: member_expression
             all:
-              - has: { field: function, has: { field: object, pattern: router.on($PATTERN) } }
-              - has: { field: arguments, has: { nthChild: 1, regex: '^[^/]*$' } }
-    - pattern: $R.redirect().toPath($$$)
+              - has: { field: property, regex: '^toPath$' }
+              - has: { field: object, regex: '\bredirect\(\)' }
+        - has: { field: arguments, has: { nthChild: 1, matches: url-literal, not: { matches: outside-url } } }
     # BriskRoute.redirectToPath() is for URLs outside the app.
     - kind: call_expression
       all:
         - has: { field: function, kind: member_expression, has: { field: property, regex: '^redirectToPath$' } }
-        - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], regex: '^./([^/]|$)' } }
+        - has: { field: arguments, has: { nthChild: 1, matches: url-literal, regex: '^./([^/]|$)' } }

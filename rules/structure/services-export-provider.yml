@@ -4,21 +4,24 @@ files: ['app/services/**/*.ts', 'app/*/services/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "`services/` holds domain operations or technical integrations as classes and contracts, not loose functions"
-message: '`$NAME` is a loose function in `services/`.'
-note: 'Keep a step specific to one action private there. Put entity invariants on the model and reads in queries. Use a service class for a cohesive domain operation without a natural entity owner or for a technical integration; do not wrap a function in a class only to satisfy this rule. A function with no domain that several layers share (a slug, a CSV line) goes to the one utils of the app, `app/utils/` (`app/core/utils/` in the modules layout).'
+  description: "`services/` exports no loose function written as `async` or typed `Promise<...>`; it reads the syntax, not whether the function does I/O"
+message: '`$NAME` is exported from `services/` as a loose function that is `async` or typed `Promise<...>`.'
+note: 'Ask what it does. A step of one use case goes in the action, an invariant of an entity on its model, a read in a query. A technical integration, or a cohesive domain operation with no natural owner, is a method of a class a test can replace. A calculation that awaits nothing stays a function: drop the `async`. Do not wrap a function in a class only to pass this rule.'
+utils:
+  async-function:
+    all:
+      - any: [{ kind: function_declaration }, { kind: generator_function_declaration }, { kind: function_expression }, { kind: generator_function }, { kind: arrow_function }]
+      # async function x(), function x(): Promise<T>
+      - any: [{ regex: '^async\b' }, { has: { field: return_type, regex: '^:\s*Promise<' } }]
 rule:
   kind: export_statement
   any:
-    # export function x() {}, export default function x() {}, export async function x() {}
-    - has:
-        field: declaration
-        any: [{ kind: function_declaration }, { kind: generator_function_declaration }]
-        has: { field: name, pattern: $NAME }
+    # export async function x() {}, export default async function x() {}
+    - has: { field: declaration, matches: async-function, has: { field: name, pattern: $NAME } }
     - all:
         - regex: '^export\s+default\b'
-        - has: { field: value, any: [{ kind: function_expression }, { kind: arrow_function }], pattern: $NAME }
-    # export const x = () => {}, export const x = function () {}
+        - has: { field: value, matches: async-function, pattern: $NAME }
+    # export const x = async () => {}
     - has:
         field: declaration
         kind: lexical_declaration
@@ -26,4 +29,4 @@ rule:
           kind: variable_declarator
           all:
             - has: { field: name, pattern: $NAME }
-            - has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }] }
+            - has: { field: value, matches: async-function }

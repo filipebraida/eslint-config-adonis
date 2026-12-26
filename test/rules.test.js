@@ -169,3 +169,12 @@ for (const suite of suites) {
     })
   }
 }
+
+// The ast-grep bridge fills in metavariables in `message` only: in a `note`
+// the reader would see a literal `$X`.
+test('no note holds a metavariable', () => {
+  const raw = rules
+    .filter((file) => file.endsWith('.yml'))
+    .filter((file) => /\$[A-Z]/.test(parse(readFileSync(join(RULES_DIR, file), 'utf8')).note ?? ''))
+  assert.deepEqual(raw, [])
+})

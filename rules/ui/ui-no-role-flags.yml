@@ -14,10 +14,12 @@ rule:
         - kind: property_identifier
         - kind: shorthand_property_identifier
         - kind: shorthand_property_identifier_pattern
-      regex: '^is(Admin|SuperAdmin|Staff|Manager|Owner|Moderator|Editor|Gestor)$'
+      regex: '^is(Admin|SuperAdmin|Staff|Manager|Moderator|Editor|Gestor)$'
     # user.role === 'editor', roles.includes('admin')
     - kind: binary_expression
       regex: '^[^=!]*\b(role|roles|papel|papeis)\s*[!=]=='
+      # A fixed role: 'editor', ROLES.EDITOR. `role === option.value` compares data.
+      has: { field: right, any: [{ kind: string }, { kind: member_expression, regex: '^[A-Z]' }] }
       pattern: $FLAG
     - kind: call_expression
       pattern: $FLAG
