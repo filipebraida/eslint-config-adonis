@@ -13,6 +13,7 @@ test('invalid exceptions fail during configuration, before any file is linted', 
   const configure = (overrides) => adonis({ layout: 'modules', boundaries: { dependencies, ...overrides } })
   assert.throws(() => configure({ compositon: ['app/**'] }), /compositon/)
   assert.throws(() => configure({ composition: 'app/**' }), /composition/)
+  assert.throws(() => configure({ layers: 'false' }), /layers/)
   assert.throws(() => configure({ sharedActions: ['auth/actions/*'] }), /sharedActions/)
   assert.throws(() => configure({ sharedActions: ['unknown/actions/sync'] }), /sharedActions/)
   assert.throws(() => configure({ dependencies: { '../users': [] } }), /dependencies/)

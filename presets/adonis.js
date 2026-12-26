@@ -207,6 +207,7 @@ const boundariesBlock = (namespace, options) => ({
  *   (layout `modules`); without it `module-boundaries` stays off.
  * @param {Record<string, string[]>} options.boundaries.dependencies every
  *   module of `app/` and the modules it may import
+ * @param {boolean} [options.boundaries.layers] restrict runtime dependencies between layers
  * @param {string[]} [options.boundaries.composition] globs of the files that
  *   may import every module
  * @param {string[]} [options.boundaries.sharedActions] actions another action

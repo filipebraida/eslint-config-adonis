@@ -4,9 +4,9 @@ files: ['app/services/**/*.ts', 'app/*/services/**/*.ts']
 ignores: ['app/*/tests/**']
 severity: error
 metadata:
-  description: "`services/` holds swappable providers: it exports classes, interfaces, types and constants, never a loose function"
+  description: "`services/` holds domain operations or technical integrations as classes and contracts, not loose functions"
 message: '`$NAME` is a loose function in `services/`.'
-note: 'A service is a provider another implementation can replace (an external client, a port another module implements): a class, injected where it is used, or the interface it implements. A function about the domain goes to the model (a method, a getter, a static helper) or next to its enum, and a read that decides goes to a query. Only a function with no domain that several layers share (a slug, a CSV line) goes to the one utils of the app, `app/utils/` (`app/core/utils/` in the modules layout).'
+note: 'Keep a step specific to one action private there. Put entity invariants on the model and reads in queries. Use a service class for a cohesive domain operation without a natural entity owner or for a technical integration.'
 rule:
   kind: export_statement
   any:

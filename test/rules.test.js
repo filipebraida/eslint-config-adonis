@@ -14,6 +14,7 @@ const ROOT = resolve('/project')
 
 /** The modules the cases of `module-boundaries` import between. */
 const BOUNDARIES = {
+  layers: true,
   dependencies: { core: [], auth: ['core'], users: ['core', 'auth'] },
   composition: ['app/core/ui/app/**'],
   sharedActions: ['auth/actions/sync_roles'],

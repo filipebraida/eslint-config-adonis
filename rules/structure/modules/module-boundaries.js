@@ -25,7 +25,9 @@ export default {
       forbidden:
         '`{{module}}` does not depend on `{{target}}`. Allowed dependencies: {{allowed}}. Move shared behavior to a common dependency or emit an event for the other module.',
       action:
-        'An action does not call an action: move the rule to the model, or emit an event when another module reacts.',
+        'An action does not call an action. Keep use-case steps private, put entity rules on the model or share a domain service. Emit an event for an independent reaction.',
+      layer:
+        'The {{from}} layer cannot import {{to}} at runtime. Let the caller coordinate the use case; use import type for a result shape.',
     },
   },
   create(context, resolveImport = packageImports()) {
@@ -55,7 +57,7 @@ export default {
       return alias && (Object.hasOwn(dependencies, alias) || existsSync(join(app, alias))) ? source.slice(1) : undefined
     }
 
-    return importSources((source, value) => {
+    return importSources((source, value, node) => {
       const path = targetOf(value.split('?')[0])?.replace(/\.[jt]sx?$/, '')
       if (!path) return
       const target = path.split('/')[0]
@@ -65,6 +67,8 @@ export default {
           messageId: 'forbidden',
           data: { module, target, allowed: allowed.join(', ') || 'none' },
         })
+      } else if (context.options[0].layers && violatesLayer(file, path, node)) {
+        context.report({ node: source, messageId: 'layer', data: { from: file.split('/')[1], to: path.split('/')[1] } })
       } else if (
         file.startsWith(`${module}/actions/`) &&
         path.startsWith(`${target}/actions/`) &&
@@ -74,4 +78,22 @@ export default {
       }
     })
   },
+}
+
+const disallowed = new Map([
+  ['services', ['actions', 'controllers']],
+  ['models', ['actions', 'controllers']],
+  ['queries', ['actions', 'controllers', 'workflows', 'listeners']],
+  ['actions', ['controllers', 'listeners']],
+  ...['policies', 'transformers', 'validators'].map((layer) => [layer, ['actions', 'controllers', 'workflows']]),
+  ...['listeners', 'workflows', 'steps'].map((layer) => [layer, ['controllers']]),
+])
+
+function violatesLayer(file, path, node) {
+  const blocked = disallowed.get(file.split('/')[1])
+  if (!blocked?.includes(path.split('/')[1])) return false
+  if (node.type === 'TSImportType' || node.importKind === 'type' || node.exportKind === 'type') return false
+  return (
+    !node.specifiers?.length || node.specifiers.some((item) => item.importKind !== 'type' && item.exportKind !== 'type')
+  )
 }

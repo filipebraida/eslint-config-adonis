@@ -2,8 +2,10 @@
 export function importSources(check) {
   function visit(node) {
     const source = node.source ?? node.argument
-    if (source?.type === 'Literal' && typeof source.value === 'string') check(source, source.value)
-    if (source?.type === 'TemplateLiteral' && !source.expressions.length) check(source, source.quasis[0].value.cooked)
+    if (source?.type === 'Literal' && typeof source.value === 'string') check(source, source.value, node)
+    if (source?.type === 'TemplateLiteral' && !source.expressions.length) {
+      check(source, source.quasis[0].value.cooked, node)
+    }
   }
   return {
     ImportDeclaration: visit,
@@ -19,9 +21,12 @@ export function validateBoundaries(options) {
   if (!options || typeof options !== 'object' || Array.isArray(options))
     throw new Error('Expected a boundaries object.')
   for (const key of Object.keys(options)) {
-    if (!['dependencies', 'composition', 'sharedActions'].includes(key)) throw new Error(`Unknown boundaries.${key}`)
+    if (!['dependencies', 'composition', 'sharedActions', 'layers'].includes(key))
+      throw new Error(`Unknown boundaries.${key}`)
   }
   const { dependencies, composition = [], sharedActions = [] } = options
+  if (options.layers !== undefined && typeof options.layers !== 'boolean')
+    throw new Error('boundaries.layers must be a boolean.')
   if (!dependencies || typeof dependencies !== 'object' || Array.isArray(dependencies)) {
     throw new Error('boundaries.dependencies must map each module to its dependencies.')
   }

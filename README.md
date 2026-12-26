@@ -149,6 +149,14 @@ CommonJS calls and transitive reexports are outside this check. `composition`
 accepts positive app-relative globs. It only lifts the dependency list: modules
 must still be declared and actions must still respect `sharedActions`.
 
+`boundaries.layers: true` adds optional runtime import checks to the modular preset.
+Services, models, queries, policies, transformers and validators cannot import
+actions. These layers, actions, listeners, workflows and steps cannot import
+controllers. Queries and actions cannot import listeners; queries, policies,
+transformers and validators cannot import workflows. Explicit type-only edges
+are exempt from these extra checks, but still respect module dependencies and
+the existing action-to-action restriction. The option defaults to `false`.
+
 ### Upgrading from 0.6.2 to 0.7.0
 
 Enable `boundaries` and `aliasesOnly` separately so that dependency violations
@@ -272,7 +280,7 @@ invert the condition and return early.
 | structure | `middleware-file-suffix` | Files in `middleware/` end in `_middleware.ts`, as `make:middleware` writes them |
 | structure | `no-generic-names` | No folder or file named utils, helpers, common, shared or misc at any depth in `app/` or `inertia/` (except the one `utils` of the app, `app/utils/` or `app/core/utils/`, shadcn's `inertia/lib/utils.ts` and the test helpers in `app/<module>/tests/helpers/`) |
 | structure | `policy-file-suffix` | Files in `policies/` end in `_policy.ts`, except `main.ts` and files declaring an abstract class |
-| structure | `services-export-provider` | `services/` holds swappable providers: it exports classes, interfaces, types and constants, never a loose function |
+| structure | `services-export-provider` | `services/` holds domain operations or technical integrations as classes and contracts, not loose functions |
 | structure | `transformer-file-suffix` | Files in `transformers/` end in `_transformer.ts` |
 | actions | `action-handle-only` | An action exposes no public method besides `handle()` |
 | actions | `action-no-authorization` | Actions do not use `bouncer`; the controller authorizes through a policy |

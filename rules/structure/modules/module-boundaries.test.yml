@@ -1,6 +1,10 @@
 # JS rule (module-boundaries.js). The dependencies come from BOUNDARIES in
 # test/rules.test.js: auth → core; users → core, auth; core → nothing.
 valid:
+  - { file: app/users/transformers/a.ts, code: "import type { Result } from '#users/actions/create'" }
+  - { file: app/users/transformers/a.ts, code: "import { type Result } from '#users/actions/create'" }
+  - { file: app/users/services/a.ts, code: "import User from '#auth/models/user'" }
+  - { file: app/users/queries/a.ts, code: "type Result = import('#users/actions/create').Result" }
   - { file: app/users/actions/a.ts, code: "import sync from '#app/auth/actions/sync_roles.js'" }
   - { file: app/users/models/a.ts, code: "import User from '#auth/models/user'" }
   - { file: app/users/models/a.ts, code: "import User from '../../auth/models/user.js'" }
@@ -14,6 +18,12 @@ valid:
   - { file: app/users/actions/create_user.ts, code: "import x from '#auth/actions/sync_roles'" }
   - { file: app/users/controllers/users_controller.ts, code: "import x from '#users/actions/create_user'" }
 invalid:
+  - { file: app/users/services/a.ts, code: "import create from '#app/users/actions/create'", errors: 1 }
+  - { file: app/users/models/a.ts, code: "const load = () => import('../actions/create.js')", errors: 1 }
+  - { file: app/users/queries/a.ts, code: "import '#auth/workflows/issue'", errors: 1 }
+  - { file: app/users/transformers/a.ts, code: "export { type Result, create } from '#users/actions/create'", errors: 1 }
+  - { file: app/users/policies/a.ts, code: "import x from '#auth/controllers/login'", errors: 1 }
+  - { file: app/auth/models/a.ts, code: "import type { Result } from '#users/actions/create'", errors: 1 }
   - { file: app/auth/queries/a.ts, code: "import User from '#app/users/models/user'", errors: 1 }
   - { file: app/auth/actions/a.ts, code: "import reset from '#app/auth/actions/reset'", errors: 1 }
   - { file: app/auth/queries/a.ts, code: 'const load = () => import(`#app/users/models/user`)', errors: 1 }
