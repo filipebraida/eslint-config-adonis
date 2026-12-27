@@ -52,15 +52,11 @@ A second caller is not a reason by itself, and a single caller is not a reason a
 
 ## Why this shape
 
-- **You can delete a feature.** A use case lives in one action, with its route, its page and its
-  tests. Removing it does not mean untangling it from the others.
-- **You find things by name.** `publish_order.ts` in `actions/` is where an order is published. A
-  person or a coding agent gets there without reading the rest of the app.
-- **The rules can be checked.** A folder that means one thing lets the lint say "this does not
-  belong here", and where it does.
+So that a feature is easy to remove. A use case lives in one action, with its route, its page and its tests, and taking
+it out does not mean untangling it from the others. What is easy to remove is also easy to change.
 
-It keeps Lucid on purpose. There is no repository for each model, and an action uses the model
-directly.
+[Why this shape](./why-this-shape.md) has an example, the other properties, what they cost, and how this compares with
+clean architecture, vertical slices and others.
 
 ## Suggested, not universal
 

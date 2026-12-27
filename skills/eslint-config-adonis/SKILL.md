@@ -51,6 +51,7 @@ reactions, or several actions state the same fact. A listener only schedules.
 | Subject                                     | Page                                                                                                                               |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Where a piece of code goes, when to extract | [Where code goes](../../docs/architecture/where-code-goes.md)                                                                      |
+| The reasons, and other architectures        | [Why this shape](../../docs/architecture/why-this-shape.md)                                                                        |
 | Actions, queries, services                  | [Actions, queries and services](../../docs/architecture/actions-queries-services.md)                                               |
 | Transactions, mail, jobs, what a loss costs | [Transactions and side effects](../../docs/architecture/transactions-and-effects.md)                                               |
 | Dispatch, events, listeners                 | [Dispatch or event](../../docs/architecture/dispatch-or-event.md)                                                                  |
