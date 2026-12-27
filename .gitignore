@@ -1,1 +1,7 @@
 node_modules/
+pnpm-lock.yaml
+.plano/
+.superpowers/
+site/.vitepress/cache/
+site/.vitepress/dist/
+site/demo/record.json
