@@ -1,4 +1,4 @@
-// Keeps docs/ true: every example goes through the whole preset, every rule
+// Keeps docs/ true: every example goes through the whole preset (catalog.test.js does it for docs/rules/), every rule
 // a page cites exists, and every link between pages lands somewhere.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -6,6 +6,7 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { configApp } from '@adonisjs/eslint-config'
 import { ESLint } from 'eslint'
+import { parse } from 'yaml'
 import { adonis } from '../presets/adonis.js'
 import { rules } from '../scripts/catalog.js'
 
@@ -21,7 +22,7 @@ const linter = (options) =>
     overrideConfig: configApp(...adonis({ i18n: true, ...options })),
   })
 const linters = {
-  flat: linter({ layout: 'flat' }),
+  flat: linter({ layout: 'flat', auditedWrites: true }),
   modules: linter({
     layout: 'modules',
     aliasesOnly: true,
@@ -50,8 +51,9 @@ test('there are pages to check', () => assert.ok(pages.length > 0))
 
 for (const page of pages) {
   const text = read(page)
+  const generated = page.startsWith('rules')
   describe(`docs/${page}`, () => {
-    for (const { file, code, reports } of examples(text)) {
+    for (const { file, code, reports } of generated ? [] : examples(text)) {
       test(`${file} ${reports.length ? `reports ${reports}` : 'is clean'}`, async () => {
         const layout = /^app\/(core|orders|billing)\//.test(file) ? 'modules' : 'flat'
         const [result] = await linters[layout].lintText(code, { filePath: join(ROOT, file) })
@@ -63,6 +65,11 @@ for (const page of pages) {
         )
       })
     }
+
+    test('has a title and a description', () => {
+      const fields = parse(/^---\n([\s\S]*?)\n---\n/.exec(text)[1])
+      assert.ok(fields.title && fields.description)
+    })
 
     test('cites only rules that exist', async () => {
       const known = new Set((await rules()).map((rule) => rule.id))
