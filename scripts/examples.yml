@@ -1,0 +1,951 @@
+# One wrong and one right example of each rule, for the pages in docs/rules/.
+# `pnpm run catalog` lints them: the wrong one must report the rule, whose
+# message goes in the page, and the right one must not. An example without code
+# is about the name or the place of the file.
+
+# structure
+app-no-loose-files: { wrong: { file: app/order.ts }, right: { file: app/models/order.ts } }
+controller-file-suffix:
+  { wrong: { file: app/controllers/orders.ts }, right: { file: app/controllers/orders_controller.ts } }
+job-file-suffix: { wrong: { file: app/jobs/send_receipt.ts }, right: { file: app/jobs/send_receipt_job.ts } }
+middleware-file-suffix:
+  { wrong: { file: app/middleware/locale.ts }, right: { file: app/middleware/locale_middleware.ts } }
+no-generic-names: { wrong: { file: app/services/helpers.ts }, right: { file: app/services/shipping_price.ts } }
+policy-file-suffix: { wrong: { file: app/policies/order.ts }, right: { file: app/policies/order_policy.ts } }
+transformer-file-suffix:
+  { wrong: { file: app/transformers/order.ts }, right: { file: app/transformers/order_transformer.ts } }
+app-allowed-layers: { wrong: { file: app/managers/order_manager.ts }, right: { file: app/services/payment_gateway.ts } }
+exception-file-suffix:
+  { wrong: { file: app/exceptions/order_shipped.ts }, right: { file: app/exceptions/order_shipped_exception.ts } }
+factory-file-suffix:
+  { wrong: { file: database/factories/order.ts }, right: { file: database/factories/order_factory.ts } }
+inertia-allowed-folders:
+  { wrong: { file: inertia/widgets/total.tsx }, right: { file: inertia/components/orders/total.tsx } }
+inertia-no-loose-files: { wrong: { file: inertia/total.tsx }, right: { file: inertia/components/total.tsx } }
+notification-file-suffix:
+  {
+    wrong: { file: app/notifications/order_placed.ts },
+    right: { file: app/notifications/order_placed_notification.ts },
+  }
+listener-filename:
+  {
+    wrong: { file: app/orders/listeners/schedule_receipt.ts },
+    right: { file: app/orders/listeners/schedule_receipt_listener.ts },
+  }
+module-allowed-dirs:
+  { wrong: { file: app/orders/managers/order_manager.ts }, right: { file: app/orders/services/payment_gateway.ts } }
+module-no-loose-files: { wrong: { file: app/orders/constants.ts }, right: { file: app/orders/enums/order_status.ts } }
+ui-allowed-folders:
+  { wrong: { file: app/orders/ui/widgets/total.tsx }, right: { file: app/orders/ui/components/total.tsx } }
+ui-no-loose-files: { wrong: { file: app/orders/ui/total.tsx }, right: { file: app/orders/ui/components/total.tsx } }
+services-export-provider:
+  wrong:
+    file: app/services/payments.ts
+    code: |
+      export async function charge(amount: number) {
+        return gateway.post('/charges', { amount })
+      }
+  right:
+    file: app/services/payment_gateway.ts
+    code: |
+      export default class PaymentGateway {
+        async charge(amount: number) {
+          return this.client.post('/charges', { amount })
+        }
+      }
+module-boundaries:
+  wrong:
+    file: app/orders/queries/list_orders.ts
+    code: |
+      // `orders` lists only `core` in `boundaries.dependencies`
+      import Invoice from '#billing/models/invoice'
+  right:
+    file: app/billing/queries/list_invoices.ts
+    code: |
+      // `billing` lists `orders`
+      import Order from '#orders/models/order'
+no-relative-imports:
+  wrong: { file: app/orders/actions/place_order.ts, code: "import Order from '../models/order'" }
+  right: { file: app/orders/actions/place_order.ts, code: "import Order from '#orders/models/order'" }
+
+# actions
+action-handle-only:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+        async cancel(order: Order) {}
+      }
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+        async #reserveStock(order: Order) {}
+      }
+action-no-authorization:
+  wrong:
+    file: app/actions/cancel_order.ts
+    code: |
+      export default class CancelOrder {
+        async handle({ order, bouncer }: CancelOrderInput) {
+          await bouncer.with(OrderPolicy).authorize('cancel', order)
+        }
+      }
+  right:
+    file: app/controllers/cancel_order_controller.ts
+    code: |
+      await bouncer.with(OrderPolicy).authorize('cancel', order)
+      await new CancelOrder().handle({ order })
+action-no-external-effects:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      const order = await Order.create(input)
+      await mail.send(new ReceiptMail(order))
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      const order = await Order.create(input)
+      await SendReceiptJob.dispatch({ orderId: order.id })
+action-no-http-context:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      import { HttpContext } from '@adonisjs/core/http'
+
+      export default class PlaceOrder {
+        async handle({ request, auth }: HttpContext) {}
+      }
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle({ customerId, items }: PlaceOrderInput) {}
+      }
+action-no-injection:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      @inject()
+      export default class PlaceOrder {
+        constructor(private gateway: PaymentGateway) {}
+        async handle(input: PlaceOrderInput) {}
+      }
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+      }
+action-no-side-effect-imports:
+  wrong: { file: app/actions/place_order.ts, code: "import mail from '@adonisjs/mail/services/main'" }
+  right: { file: app/actions/place_order.ts, code: "import SendReceiptJob from '#jobs/send_receipt_job'" }
+action-no-status-result:
+  wrong:
+    file: app/actions/cancel_order.ts
+    code: |
+      export default class CancelOrder {
+        async handle(order: Order) {
+          if (order.isShipped) return { status: 'already_shipped' }
+          await order.merge({ cancelledAt: DateTime.now() }).save()
+          return { status: 'cancelled' }
+        }
+      }
+  right:
+    file: app/actions/cancel_order.ts
+    code: |
+      /** @throws OrderShippedException if the order already left. */
+      export default class CancelOrder {
+        async handle(order: Order) {
+          if (order.isShipped) throw new OrderShippedException()
+          return order.merge({ cancelledAt: DateTime.now() }).save()
+        }
+      }
+action-requires-handle:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async run(input: PlaceOrderInput) {}
+      }
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+      }
+action-throws-documented:
+  wrong:
+    file: app/actions/cancel_order.ts
+    code: |
+      /** Cancels an order. */
+      export default class CancelOrder {
+        async handle(order: Order) {
+          if (order.isShipped) throw new OrderShippedException()
+        }
+      }
+  right:
+    file: app/actions/cancel_order.ts
+    code: |
+      /**
+       * Cancels an order.
+       * @throws OrderShippedException if the order already left.
+       */
+      export default class CancelOrder {
+        async handle(order: Order) {
+          if (order.isShipped) throw new OrderShippedException()
+        }
+      }
+
+# queries
+no-hand-written-foreign-key:
+  wrong: { file: app/queries/order_items.ts, code: "const items = await Item.query().where('orderId', order.id)" }
+  right: { file: app/queries/order_items.ts, code: "const items = await order.related('items').query()" }
+no-query-in-loop:
+  wrong:
+    file: app/queries/list_orders.ts
+    code: |
+      for (const order of orders) {
+        await order.load('customer')
+      }
+  right: { file: app/queries/list_orders.ts, code: "const orders = await Order.query().preload('customer')" }
+query-no-http-context:
+  wrong:
+    file: app/queries/list_orders.ts
+    code: |
+      import { HttpContext } from '@adonisjs/core/http'
+
+      export default class ListOrders {
+        async handle({ request }: HttpContext) {}
+      }
+  right:
+    file: app/queries/list_orders.ts
+    code: |
+      export default class ListOrders {
+        async handle({ status, page }: ListOrdersFilters) {}
+      }
+query-no-transaction:
+  wrong:
+    {
+      file: app/queries/find_order.ts,
+      code: 'const order = await db.transaction((trx) => Order.query({ client: trx }).first())',
+    }
+  right: { file: app/queries/find_order.ts, code: 'const order = await Order.query({ client }).first()' }
+query-no-writes:
+  wrong:
+    file: app/queries/find_cart.ts
+    code: |
+      const cart = await Cart.findBy('customerId', customerId)
+      return cart ?? Cart.create({ customerId })
+  right: { file: app/queries/find_cart.ts, code: "return Cart.findBy('customerId', customerId)" }
+
+# controllers
+controller-authorizes:
+  wrong:
+    file: app/controllers/orders_controller.ts
+    code: |
+      export default class OrdersController {
+        async destroy({ params, response }: HttpContext) {
+          await new DeleteOrder().handle(params.id)
+          return response.redirect().toRoute('orders.index')
+        }
+      }
+  right:
+    file: app/controllers/orders_controller.ts
+    code: |
+      export default class OrdersController {
+        async destroy({ bouncer, params, response }: HttpContext) {
+          const order = await Order.findOrFail(params.id)
+          await bouncer.with(OrderPolicy).authorize('delete', order)
+          await new DeleteOrder().handle(order)
+          return response.redirect().toRoute('orders.index')
+        }
+      }
+controller-authorizes-first:
+  wrong:
+    file: app/controllers/orders_controller.ts
+    code: |
+      export default class OrdersController {
+        async store({ bouncer, request }: HttpContext) {
+          const payload = await request.validateUsing(placeOrderValidator)
+          await bouncer.with(OrderPolicy).authorize('create')
+        }
+      }
+  right:
+    file: app/controllers/orders_controller.ts
+    code: |
+      export default class OrdersController {
+        async store({ bouncer, request }: HttpContext) {
+          await bouncer.with(OrderPolicy).authorize('create')
+          const payload = await request.validateUsing(placeOrderValidator)
+        }
+      }
+controller-crud-methods:
+  wrong:
+    file: app/controllers/orders_controller.ts
+    code: |
+      export default class OrdersController {
+        async ship(ctx: HttpContext) {}
+      }
+  right:
+    file: app/controllers/ship_order_controller.ts
+    code: |
+      export default class ShipOrderController {
+        async handle(ctx: HttpContext) {}
+      }
+controller-no-authenticate:
+  wrong: { file: app/controllers/orders_controller.ts, code: 'const user = await auth.authenticate()' }
+  right: { file: app/controllers/orders_controller.ts, code: 'const user = auth.getUserOrFail()' }
+controller-no-inline-validator:
+  wrong:
+    {
+      file: app/controllers/orders_controller.ts,
+      code: 'const placeOrderValidator = vine.create({ items: vine.array(vine.string()) })',
+    }
+  right:
+    {
+      file: app/validators/order.ts,
+      code: 'export const placeOrderValidator = vine.create({ items: vine.array(vine.string()) })',
+    }
+controller-no-serialize:
+  wrong:
+    {
+      file: app/controllers/orders_controller.ts,
+      code: "return inertia.render('orders/show', { order: order.serialize() })",
+    }
+  right:
+    file: app/controllers/orders_controller.ts
+    code: |
+      return inertia.render('orders/show', {
+        order: OrderTransformer.transform(order).useVariant('forShow'),
+      })
+policy-decides:
+  wrong:
+    file: app/policies/order_policy.ts
+    code: |
+      export default class OrderPolicy extends BasePolicy {
+        async create(user: User): Promise<AuthorizerResponse> {
+          return true
+        }
+      }
+  right:
+    file: app/policies/order_policy.ts
+    code: |
+      export default class OrderPolicy extends BasePolicy {
+        /** Every signed-in customer places orders. */
+        async create(): Promise<AuthorizerResponse> {
+          return true
+        }
+
+        async cancel(user: User, order: Order): Promise<AuthorizerResponse> {
+          return order.customerId === user.id
+        }
+      }
+redirect-by-route:
+  wrong: { file: app/controllers/orders_controller.ts, code: "return response.redirect('/orders')" }
+  right: { file: app/controllers/orders_controller.ts, code: "return response.redirect().toRoute('orders.index')" }
+
+# http
+enum-no-labels:
+  wrong:
+    file: app/enums/order_status.ts
+    code: |
+      export const ORDER_STATUS_LABELS = { draft: 'Draft', paid: 'Paid' }
+  right: { file: app/enums/order_status.ts, code: "export const ORDER_STATUSES = ['draft', 'paid'] as const" }
+no-ts-enum:
+  wrong:
+    file: app/enums/order_status.ts
+    code: |
+      export enum OrderStatus {
+        Draft = 'draft',
+        Paid = 'paid',
+      }
+  right:
+    file: app/enums/order_status.ts
+    code: |
+      export const ORDER_STATUSES = ['draft', 'paid'] as const
+      export type OrderStatus = (typeof ORDER_STATUSES)[number]
+request-validated:
+  wrong: { file: app/controllers/orders_controller.ts, code: "const status = request.input('status')" }
+  right:
+    {
+      file: app/controllers/orders_controller.ts,
+      code: 'const { status } = await request.validateUsing(listOrdersValidator)',
+    }
+share-no-actions:
+  wrong: { file: app/middleware/inertia_middleware.ts, code: "import CreateCart from '#actions/create_cart'" }
+  right: { file: app/middleware/inertia_middleware.ts, code: "import FindCart from '#queries/find_cart'" }
+transformer-variant-names:
+  wrong:
+    file: app/transformers/order_transformer.ts
+    code: |
+      export default class OrderTransformer extends BaseTransformer<Order> {
+        list() {
+          return this.pick(this.resource, ['id', 'number'])
+        }
+      }
+  right:
+    file: app/transformers/order_transformer.ts
+    code: |
+      export default class OrderTransformer extends BaseTransformer<Order> {
+        forList() {
+          return this.pick(this.resource, ['id', 'number'])
+        }
+      }
+vine-create:
+  wrong:
+    {
+      file: app/validators/order.ts,
+      code: 'export const noteValidator = vine.compile(vine.object({ note: vine.string() }))',
+    }
+  right: { file: app/validators/order.ts, code: 'export const noteValidator = vine.create({ note: vine.string() })' }
+vine-file-no-svg:
+  wrong: { file: app/validators/product.ts, code: "const photo = vine.file({ size: '2mb', extnames: ['png', 'svg'] })" }
+  right:
+    { file: app/validators/product.ts, code: "const photo = vine.file({ size: '2mb', extnames: ['png', 'webp'] })" }
+vine-file-requires-size:
+  wrong: { file: app/validators/product.ts, code: "const manual = vine.file({ extnames: ['pdf'] })" }
+  right: { file: app/validators/product.ts, code: "const manual = vine.file({ size: '5mb', extnames: ['pdf'] })" }
+
+# routes
+route-controllers-inline:
+  wrong:
+    file: start/routes.ts
+    code: |
+      const { Orders } = controllers
+      router.get('/orders', [Orders, 'index']).as('orders.index')
+  right: { file: start/routes.ts, code: "router.get('/orders', [controllers.Orders, 'index']).as('orders.index')" }
+route-named:
+  wrong: { file: start/routes.ts, code: "router.get('/orders', [controllers.Orders, 'index'])" }
+  right: { file: start/routes.ts, code: "router.get('/orders', [controllers.Orders, 'index']).as('orders.index')" }
+route-param-matcher:
+  wrong: { file: start/routes.ts, code: "router.get('/orders/:id', [controllers.Orders, 'show']).as('orders.show')" }
+  right:
+    file: start/routes.ts
+    code: |
+      router
+        .get('/orders/:id', [controllers.Orders, 'show'])
+        .where('id', router.matchers.number())
+        .as('orders.show')
+route-param-naming:
+  wrong:
+    {
+      file: start/routes.ts,
+      code: "router.get('/orders/:id/items/:item_id', [controllers.Items, 'show']).as('items.show')",
+    }
+  right:
+    {
+      file: start/routes.ts,
+      code: "router.get('/orders/:id/items/:itemId', [controllers.Items, 'show']).as('items.show')",
+    }
+routes-use-generated-controllers:
+  wrong: { file: start/routes.ts, code: "const OrdersController = () => import('#controllers/orders_controller')" }
+  right: { file: start/routes.ts, code: "import { controllers } from '#generated/controllers'" }
+verb-controller-handle:
+  wrong:
+    {
+      file: start/routes.ts,
+      code: "router.post('/orders/:id/ship', [controllers.OrderShipments, 'store']).as('orders.ship')",
+    }
+  right: { file: start/routes.ts, code: "router.post('/orders/:id/ship', [controllers.ShipOrder]).as('orders.ship')" }
+
+# database
+audit-include-not-empty:
+  wrong:
+    file: app/models/order.ts
+    code: |
+      export default class Order extends compose(OrderSchema, Auditable) {
+        static auditInclude = []
+      }
+  right:
+    file: app/models/order.ts
+    code: |
+      export default class Order extends compose(OrderSchema, Auditable) {
+        static auditInclude = ['status', 'total']
+      }
+audited-bulk-write:
+  wrong:
+    file: app/models/order.ts
+    code: |
+      import { Auditable } from '@filipebraida/adonis-auditing'
+
+      export default class Order extends compose(OrderSchema, Auditable) {
+        static async closeMonth(month: string) {
+          await Order.query().where('month', month).update({ closed: true })
+        }
+      }
+  right:
+    file: app/models/order.ts
+    code: |
+      import { Auditable } from '@filipebraida/adonis-auditing'
+
+      export default class Order extends compose(OrderSchema, Auditable) {
+        static async closeMonth(month: string) {
+          // audit-exempt: the action records the whole batch with auditCustom
+          await Order.query().where('month', month).update({ closed: true })
+        }
+      }
+foreign-key-on-delete:
+  wrong:
+    { file: database/migrations/1_create_items_table.ts, code: "table.integer('order_id').references('orders.id')" }
+  right:
+    {
+      file: database/migrations/1_create_items_table.ts,
+      code: "table.integer('order_id').references('orders.id').onDelete('CASCADE')",
+    }
+migration-jsonb:
+  wrong: { file: database/migrations/1_create_orders_table.ts, code: "table.json('address')" }
+  right: { file: database/migrations/1_create_orders_table.ts, code: "table.jsonb('address')" }
+migration-no-app-import:
+  wrong:
+    file: database/migrations/1_create_orders_table.ts
+    code: |
+      import { ORDER_STATUSES } from '#enums/order_status'
+
+      table.enum('status', ORDER_STATUSES)
+  right: { file: database/migrations/1_create_orders_table.ts, code: "table.enum('status', ['draft', 'paid'])" }
+migration-no-model-import:
+  wrong: { file: database/migrations/2_fill_order_numbers.ts, code: "import Order from '#models/order'" }
+  right:
+    {
+      file: database/migrations/2_fill_order_numbers.ts,
+      code: "this.defer(async (db) => db.from('orders').whereNull('number').update({ number: 0 }))",
+    }
+no-app-uuid:
+  wrong: { file: app/actions/place_order.ts, code: 'await Order.create({ uuid: randomUUID(), customerId })' }
+  right: { file: app/actions/place_order.ts, code: 'await Order.create({ customerId })' }
+no-raw-datetime-in-query:
+  wrong: { file: app/queries/late_orders.ts, code: "Order.query().where('dueAt', '<', DateTime.now())" }
+  right: { file: app/queries/late_orders.ts, code: "Order.query().where('dueAt', '<', DateTime.now().toSQL())" }
+raw-table-needs-reason:
+  wrong:
+    {
+      file: app/queries/orders_by_month.ts,
+      code: "const rows = await db.from('orders').groupBy('month').count('* as total')",
+    }
+  right:
+    file: app/queries/orders_by_month.ts
+    code: |
+      // The view has no model: it only feeds this chart.
+      const rows = await db.from('orders_by_month').select('month', 'total')
+uuid-column-v7:
+  wrong: { file: database/migrations/1_create_orders_table.ts, code: "table.uuid('uuid').notNullable().unique()" }
+  right:
+    {
+      file: database/migrations/1_create_orders_table.ts,
+      code: "table.uuid('uuid').notNullable().unique().defaultTo(this.raw('uuidv7()'))",
+    }
+
+# events
+emitter-on-in-start-events:
+  wrong: { file: app/services/receipts.ts, code: "emitter.on('order:placed', [listeners.ScheduleReceipt])" }
+  right: { file: start/events.ts, code: "emitter.on('order:placed', [listeners.ScheduleReceipt])" }
+job-writes-through-action:
+  wrong:
+    file: app/jobs/send_receipt_job.ts
+    code: |
+      export default class SendReceiptJob extends Job<{ orderId: number }, void> {
+        async process() {
+          const order = await Order.findOrFail(this.data.orderId)
+          await mail.send(new ReceiptMail(order))
+          await order.merge({ receiptSentAt: DateTime.now() }).save()
+        }
+      }
+  right:
+    file: app/jobs/send_receipt_job.ts
+    code: |
+      export default class SendReceiptJob extends Job<{ orderId: number }, void> {
+        async process() {
+          const order = await Order.findOrFail(this.data.orderId)
+          await mail.send(new ReceiptMail(order))
+          await new MarkReceiptSent().handle(order)
+        }
+      }
+listener-only-schedules:
+  wrong:
+    file: app/listeners/schedule_receipt.ts
+    code: |
+      export default class ScheduleReceipt {
+        async handle({ orderId }: EventsList['order:placed']) {
+          const order = await Order.findOrFail(orderId)
+          await mail.send(new ReceiptMail(order))
+        }
+      }
+  right:
+    file: app/listeners/schedule_receipt.ts
+    code: |
+      export default class ScheduleReceipt {
+        async handle({ orderId }: EventsList['order:placed']) {
+          await SendReceiptJob.dispatch({ orderId })
+        }
+      }
+model-hook-no-effects:
+  wrong:
+    file: app/models/order.ts
+    code: |
+      export default class Order extends OrderSchema {
+        @afterCreate()
+        static async announce(order: Order) {
+          await emitter.emit('order:placed', { orderId: order.id })
+        }
+      }
+  right:
+    file: app/models/order.ts
+    code: |
+      export default class Order extends OrderSchema {
+        @beforeCreate()
+        static setNumber(order: Order) {
+          order.number ??= Order.nextNumber()
+        }
+      }
+no-emit-in-transaction:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      await db.transaction(async (trx) => {
+        const order = await Order.create(input, { client: trx })
+        await emitter.emit('order:placed', { orderId: order.id })
+      })
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      const order = await db.transaction((trx) => Order.create(input, { client: trx }))
+      await emitter.emit('order:placed', { orderId: order.id })
+no-event-classes:
+  wrong:
+    file: app/services/order_events.ts
+    code: |
+      export class OrderPlaced extends BaseEvent {
+        constructor(public orderId: number) {
+          super()
+        }
+      }
+  right:
+    file: app/types/events.ts
+    code: |
+      declare module '@adonisjs/core/types' {
+        interface EventsList {
+          'order:placed': { orderId: number }
+        }
+      }
+
+# comments
+class-docblock:
+  wrong:
+    file: app/actions/place_order.ts
+    code: |
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+      }
+  right:
+    file: app/actions/place_order.ts
+    code: |
+      /** Places an order and reserves its stock. */
+      export default class PlaceOrder {
+        async handle(input: PlaceOrderInput) {}
+      }
+no-agentic-comments:
+  wrong: { file: app/actions/place_order.ts, code: '// Implements CA03 of ticket #286' }
+  right:
+    {
+      file: app/actions/place_order.ts,
+      code: '// The stock is reserved before the payment, so two buyers never pay for one item.',
+    }
+
+# tests
+exact-locator:
+  wrong: { file: tests/browser/access/sign_in.spec.ts, code: "await page.getByText('Sign in').click()" }
+  right:
+    { file: tests/browser/access/sign_in.spec.ts, code: "await page.getByText('Sign in', { exact: true }).click()" }
+fake-inside-test:
+  wrong:
+    file: tests/unit/jobs/send_receipt_job.spec.ts
+    code: |
+      group.each.setup(() => {
+        mail.fake()
+      })
+  right:
+    file: tests/unit/jobs/send_receipt_job.spec.ts
+    code: |
+      test('mails the receipt', async () => {
+        using fake = mail.fake()
+      })
+fake-uses-using:
+  wrong:
+    file: tests/unit/jobs/send_receipt_job.spec.ts
+    code: |
+      test('mails the receipt', async () => {
+        const fake = mail.fake()
+        mail.restore()
+      })
+  right:
+    file: tests/unit/jobs/send_receipt_job.spec.ts
+    code: |
+      test('mails the receipt', async () => {
+        using fake = mail.fake()
+      })
+functional-test-uses-http:
+  wrong:
+    file: tests/functional/orders/store.spec.ts
+    code: |
+      test('places an order', async () => {
+        await new PlaceOrder().handle(input)
+      })
+  right:
+    file: tests/functional/orders/store.spec.ts
+    code: |
+      test('places an order', async ({ client }) => {
+        const response = await client.post('/orders').json(input)
+        response.assertStatus(200)
+      })
+no-shared-state:
+  wrong:
+    file: tests/unit/actions/place_order.spec.ts
+    code: |
+      let order: Order
+
+      test('places an order', async () => {})
+  right:
+    file: tests/unit/actions/place_order.spec.ts
+    code: |
+      test('places an order', async () => {
+        const order = await OrderFactory.create()
+      })
+spec-db-needs-transaction:
+  wrong:
+    file: tests/unit/actions/cancel_order.spec.ts
+    code: |
+      test.group('CancelOrder', () => {
+        test('cancels a draft', async () => {
+          const order = await OrderFactory.create()
+        })
+      })
+  right:
+    file: tests/unit/actions/cancel_order.spec.ts
+    code: |
+      test.group('CancelOrder', (group) => {
+        group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+
+        test('cancels a draft', async () => {
+          const order = await OrderFactory.create()
+        })
+      })
+spec-mail-needs-fake:
+  wrong:
+    file: tests/unit/mails/receipt_mail.spec.ts
+    code: |
+      test('mails the receipt', async () => {
+        await mail.send(new ReceiptMail(order))
+      })
+  right:
+    file: tests/unit/mails/receipt_mail.spec.ts
+    code: |
+      test('mails the receipt', async () => {
+        using fake = mail.fake()
+        await mail.send(new ReceiptMail(order))
+        fake.mails.assertSent(ReceiptMail)
+      })
+spec-no-conditional-skip:
+  wrong:
+    {
+      file: tests/unit/services/payment_gateway.spec.ts,
+      code: "test('charges the card', async () => {}).skip(!process.env.GATEWAY_KEY)",
+    }
+  right: { file: tests/unit/services/payment_gateway.spec.ts, code: "test('charges the card', async () => {})" }
+spec-no-declarations:
+  wrong:
+    file: tests/unit/services/payment_gateway.spec.ts
+    code: |
+      class FakeGateway {}
+
+      test('charges the card', async () => {})
+  right: { file: tests/helpers/fake_gateway.ts, code: 'export class FakeGateway {}' }
+spec-no-destructive-db:
+  wrong: { file: tests/functional/orders/index.spec.ts, code: 'group.each.setup(() => testUtils.db().truncate())' }
+  right:
+    {
+      file: tests/functional/orders/index.spec.ts,
+      code: 'group.each.setup(() => testUtils.db().wrapInGlobalTransaction())',
+    }
+spec-no-exports:
+  wrong:
+    {
+      file: tests/functional/orders/index.spec.ts,
+      code: "export const paidOrder = () => OrderFactory.apply('paid').with('items').create()",
+    }
+  right:
+    {
+      file: tests/helpers/orders.ts,
+      code: "export const paidOrder = () => OrderFactory.apply('paid').with('items').create()",
+    }
+spec-no-global-count:
+  wrong: { file: tests/functional/orders/store.spec.ts, code: "await db.assertCount('orders', 1)" }
+  right:
+    {
+      file: tests/functional/orders/store.spec.ts,
+      code: "await db.assertHas('orders', { customer_id: customer.id }, 1)",
+    }
+spec-no-raw-fs:
+  wrong: { file: tests/functional/products/store.spec.ts, code: "await writeFile('tmp/photo.png', content)" }
+  right: { file: tests/functional/products/store.spec.ts, code: 'using fake = drive.fake()' }
+spec-no-real-fetch:
+  wrong:
+    file: tests/unit/services/payment_gateway.spec.ts
+    code: |
+      test('charges the card', async () => {
+        const answer = await fetch('https://gateway.example/charges')
+      })
+  right:
+    file: tests/unit/services/payment_gateway.spec.ts
+    code: |
+      test('charges the card', async () => {
+        const stub = sinon.stub(globalThis, 'fetch').resolves(new Response('{}'))
+        const answer = await fetch('https://gateway.example/charges')
+      })
+spec-no-substring-id:
+  wrong:
+    {
+      file: tests/functional/orders/index.spec.ts,
+      code: "test('lists it', ({ assert }) => { assert.include(JSON.stringify(body), String(order.id)) })",
+    }
+  right:
+    {
+      file: tests/functional/orders/index.spec.ts,
+      code: "test('lists it', ({ assert }) => { assert.include(body.map((row) => row.id), order.id) })",
+    }
+spec-upload-needs-drive-fake:
+  wrong:
+    file: tests/functional/products/store.spec.ts
+    code: |
+      test('stores the photo', async ({ client }) => {
+        await client.post('/products').file('photo', Buffer.from('x'), { filename: 'photo.png' })
+      })
+  right:
+    file: tests/functional/products/store.spec.ts
+    code: |
+      test('stores the photo', async ({ client }) => {
+        using fake = drive.fake()
+        await client.post('/products').file('photo', Buffer.from('x'), { filename: 'photo.png' })
+      })
+test-entity-from-factory:
+  wrong: { file: tests/unit/actions/cancel_order.spec.ts, code: "const order = await Order.create({ status: 'paid' })" }
+  right:
+    { file: tests/unit/actions/cancel_order.spec.ts, code: "const order = await OrderFactory.apply('paid').create()" }
+test-no-table-totals:
+  wrong: { file: tests/functional/orders/store.spec.ts, code: 'const order = await Order.query().first()' }
+  right:
+    {
+      file: tests/functional/orders/store.spec.ts,
+      code: "const order = await Order.query().where('customerId', customer.id).first()",
+    }
+unit-test-no-http:
+  wrong:
+    {
+      file: tests/unit/actions/place_order.spec.ts,
+      code: "test('places an order', async ({ client }) => { await client.post('/orders') })",
+    }
+  right:
+    {
+      file: tests/unit/actions/place_order.spec.ts,
+      code: "test('places an order', async () => { await new PlaceOrder().handle(input) })",
+    }
+functional-test-in-resource-folder:
+  { wrong: { file: tests/functional/store.spec.ts }, right: { file: tests/functional/orders/store.spec.ts } }
+test-suite: { wrong: { file: tests/orders.spec.ts }, right: { file: tests/unit/actions/place_order.spec.ts } }
+unit-test-mirrors-layer:
+  { wrong: { file: tests/unit/place_order.spec.ts }, right: { file: tests/unit/actions/place_order.spec.ts } }
+
+# ui
+format-only-in-core:
+  wrong:
+    { file: inertia/components/orders/total.tsx, code: "const total = new Intl.NumberFormat('en').format(order.total)" }
+  right: { file: inertia/components/orders/total.tsx, code: 'const total = formatMoney(order.total, locale)' }
+page-props-from-generated:
+  wrong:
+    file: inertia/pages/orders/show.tsx
+    code: |
+      type Props = { order: { id: number; number: string } }
+
+      export default function OrderPage({ order }: Props) {
+        return <h1>{order.number}</h1>
+      }
+  right:
+    file: inertia/pages/orders/show.tsx
+    code: |
+      type Props = InertiaProps<{ order: Data.Order.Variants['forShow'] }>
+
+      export default function OrderPage({ order }: Props) {
+        return <h1>{order.number}</h1>
+      }
+page-renders-head:
+  wrong:
+    file: inertia/pages/orders/index.tsx
+    code: |
+      export default function OrdersPage() {
+        return <main />
+      }
+  right:
+    file: inertia/pages/orders/index.tsx
+    code: |
+      import { Head } from '@inertiajs/react'
+
+      export default function OrdersPage() {
+        return (
+          <main>
+            <Head title="Orders" />
+          </main>
+        )
+      }
+page-single-default-export:
+  wrong:
+    file: inertia/pages/orders/index.tsx
+    code: |
+      export function OrderRow() {
+        return <tr />
+      }
+
+      export default function OrdersPage() {
+        return <OrderRow />
+      }
+  right:
+    file: inertia/pages/orders/index.tsx
+    code: |
+      import { OrderRow } from '~/components/orders/order_row'
+
+      export default function OrdersPage() {
+        return <OrderRow />
+      }
+ui-copy-no-em-dash:
+  wrong:
+    {
+      file: inertia/components/orders/empty.tsx,
+      code: 'export const Empty = () => <p>No orders yet — place the first one.</p>',
+    }
+  right:
+    {
+      file: inertia/components/orders/empty.tsx,
+      code: 'export const Empty = () => <p>No orders yet. Place the first one.</p>',
+    }
+ui-no-internal-anchor:
+  wrong: { file: inertia/components/nav.tsx, code: 'export const Nav = () => <a href="/orders">Orders</a>' }
+  right: { file: inertia/components/nav.tsx, code: 'export const Nav = () => <Link route="orders.index">Orders</Link>' }
+ui-no-raw-url:
+  wrong: { file: inertia/components/orders/filters.tsx, code: "router.visit('/orders')" }
+  right: { file: inertia/components/orders/filters.tsx, code: "router.visit(urlFor('orders.index'))" }
+ui-no-role-flags:
+  wrong:
+    {
+      file: inertia/components/orders/actions.tsx,
+      code: "export const Actions = ({ user }) => user.role === 'admin' && <RefundButton />",
+    }
+  right:
+    {
+      file: inertia/components/orders/actions.tsx,
+      code: 'export const Actions = ({ canRefund }) => canRefund && <RefundButton />',
+    }
+ui-use-project-form:
+  wrong: { file: inertia/components/orders/order_form.tsx, code: "import { useForm } from '@inertiajs/react'" }
+  right: { file: inertia/components/orders/order_form.tsx, code: "import { Form } from '~/components/ui/form'" }
+ui-page-in-folder: { wrong: { file: inertia/pages/orders.tsx }, right: { file: inertia/pages/orders/index.tsx } }

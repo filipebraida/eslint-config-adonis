@@ -1,6 +1,6 @@
 {
   "name": "@filipebraida/eslint-config-adonis",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Lint for AdonisJS apps: architecture rules as ast-grep YAML and a UI preset (strict React, react-hooks, accessibility and design system). Every message says how to fix it.",
   "keywords": [
     "eslint",
@@ -18,7 +18,7 @@
     "type": "git",
     "url": "git+https://github.com/filipebraida/eslint-config-adonis.git"
   },
-  "homepage": "https://github.com/filipebraida/eslint-config-adonis#readme",
+  "homepage": "https://filipe.braida.com.br/eslint-config-adonis/",
   "bugs": {
     "url": "https://github.com/filipebraida/eslint-config-adonis/issues"
   },
@@ -31,7 +31,11 @@
     "presets",
     "rules",
     "!rules/**/*.test.yml",
+    "docs",
+    "!docs/index.md",
+    "skills",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -41,7 +45,8 @@
     "test": "node --test \"test/**/*.test.js\"",
     "catalog": "node scripts/catalog.js",
     "format": "prettier --write .",
-    "lint": "prettier --check ."
+    "lint": "prettier --check .",
+    "check:package": "node scripts/check_package.js"
   },
   "peerDependencies": {
     "eslint": ">=10",

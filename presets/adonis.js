@@ -14,6 +14,22 @@ const { name, version } = JSON.parse(readFileSync(join(import.meta.dirname, '..'
 
 export const RULES_DIR = join(import.meta.dirname, '..', 'rules')
 
+/** The page of each area of rules, with a heading for each rule. */
+const RULES_URL = 'https://filipe.braida.com.br/eslint-config-adonis/rules/'
+
+/** Rule id → its area: the first folder under `rules/`. */
+const AREAS = new Map(
+  readdirSync(RULES_DIR, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.(yml|js)$/.test(file) && !file.endsWith('.test.yml'))
+    .map((file) => [basename(file).replace(/\.(yml|js)$/, ''), file.split(/[\\/]/)[0]]),
+)
+
+/** The rule with the address of its documentation, which editors open from the rule id. */
+const documented = (id, rule) => ({
+  ...rule,
+  meta: { ...rule.meta, docs: { ...rule.meta.docs, url: `${RULES_URL}${AREAS.get(id)}#${id}` } },
+})
+
 /**
  * App layouts. Rules in a `<area>/<layout>/` folder only apply to that layout;
  * every other rule is layout-agnostic.
@@ -266,6 +282,7 @@ export function adonis(options = {}) {
     ...auditedBulkWrite,
     create: (context) => auditedBulkWrite.create(context, resolveImport),
   }
+  for (const [id, rule] of Object.entries(plugin.rules)) plugin.rules[id] = documented(id, rule)
   return [
     pluginBlock,
     ...ruleBlocks,

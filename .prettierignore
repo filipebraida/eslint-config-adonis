@@ -1,3 +1,8 @@
-pnpm-lock.yaml
 # Rules and their cases keep one case per line.
 rules/**/*.yml
+scripts/examples.yml
+# Built or generated.
+site/.vitepress/cache/
+site/.vitepress/dist/
+site/demo/record.json
+site/package-lock.json

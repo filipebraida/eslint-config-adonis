@@ -1,0 +1,84 @@
+.demo {
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  background: var(--vp-c-bg-elv);
+  color: var(--docs-heading);
+}
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.demo-bar [data-count] {
+  color: var(--vp-c-brand-1);
+}
+
+.demo-row {
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.demo-row + .demo-row {
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.demo[data-fixed='false'] .demo-fixed {
+  display: none;
+}
+
+.demo[data-fixed='true'] .demo-line {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.demo[data-fixed='true'] .demo-problem {
+  color: var(--vp-c-text-2);
+  text-decoration: line-through;
+}
+
+.demo-problem {
+  font-weight: 600;
+}
+
+/* Room for the tick, so that the row does not move when it comes. */
+.demo-line {
+  min-width: 78px;
+  text-align: center;
+  border-radius: 6px;
+  padding: 1px 8px;
+  background: var(--docs-warn-bg);
+  color: var(--docs-warn);
+}
+
+.demo-advice {
+  margin-top: 6px;
+  color: var(--vp-c-text-1);
+}
+
+.demo-row a {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  color: var(--vp-c-brand-1);
+}
+
+.demo-row a:hover {
+  text-decoration: underline;
+}
