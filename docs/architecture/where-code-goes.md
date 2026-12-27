@@ -12,9 +12,10 @@ question the framework leaves open: where does this piece of behavior belong?
 ## The request, from end to end
 
 ```
-route → controller → policy → validator → action ──→ transformer or redirect
-                                       └→ query ──→ transformer
-                                          action ─ after the commit → job or workflow
+route → controller → policy → validator
+  ├─ to write: action → redirect or transformer
+  │              └─ after the commit → job or workflow
+  └─ to read:  query → transformer
 ```
 
 The controller handles HTTP. An action changes something. A query reads. What reaches outside
