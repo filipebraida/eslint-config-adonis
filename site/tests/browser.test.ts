@@ -222,21 +222,29 @@ test('a page that cannot be fetched is not copied', async () => {
 const DEMO = '[data-demo]'
 const code = (page: Page) => page.locator('.home-demo pre:visible')
 
-test('the home shows the code with its errors, and then without', async () => {
+test('the errors of the home stay when they are fixed, next to the lines that changed', async () => {
   const { page, done } = await open('')
   const rows = page.locator(`${DEMO} [data-row]:visible`)
+  const fixed = page.locator(`${DEMO} .demo-fixed:visible`)
   const count = page.locator(`${DEMO} [data-count]`)
+  // The lines with a background are the ones the errors name.
+  const marked = () =>
+    code(page).evaluate((it) =>
+      [...it.querySelectorAll('.line')].flatMap((line, index) =>
+        getComputedStyle(line).backgroundColor === 'rgba(0, 0, 0, 0)' ? [] : [`Line ${index + 1}`],
+      ),
+    )
+  const named = async () =>
+    (await page.locator(`${DEMO} .demo-line`).allInnerTexts()).map((text) => text.match(/Line \d+/)?.[0])
   for (let turn = 0; turn < 2; turn++) {
-    assert.equal(await code(page).count(), 1)
     assert.match(await code(page).innerText(), /mail\.send/)
-    assert.equal(await rows.count(), 2)
-    assert.equal(await count.innerText(), '2 errors')
-    await button(page, 'Follow the advice').click()
-    assert.equal(await code(page).count(), 1)
+    assert.deepEqual([await rows.count(), await fixed.count(), await count.innerText()], [2, 0, '2 errors'])
+    assert.deepEqual(await marked(), await named())
+    await button(page, 'Fixed').click()
     assert.match(await code(page).innerText(), /SendCancelledJob\.dispatch/)
-    assert.equal(await rows.count(), 0)
-    assert.equal(await count.innerText(), 'No errors')
-    await button(page, 'Show the first version').click()
+    assert.deepEqual([await rows.count(), await fixed.count(), await count.innerText()], [2, 2, 'No errors'])
+    assert.deepEqual(await marked(), await named())
+    await button(page, 'With errors').click()
   }
   await done()
 })
@@ -265,7 +273,7 @@ for (const width of [1280, 390]) {
         page.locator(DEMO).evaluate((it) => it.getBoundingClientRect().height),
       ])
     const before = await places()
-    await button(page, 'Follow the advice').click()
+    await button(page, 'Fixed').click()
     assert.deepEqual(await places(), before)
     await done()
   })
@@ -274,7 +282,7 @@ for (const width of [1280, 390]) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the second version is easy to read in the ${colorScheme} look`, async () => {
     const { page, done } = await open('', { colorScheme })
-    await button(page, 'Follow the advice').click()
+    await button(page, 'Fixed').click()
     assert.deepEqual(await faintText(page), [])
     await done()
   })

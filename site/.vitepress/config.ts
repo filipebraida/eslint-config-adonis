@@ -76,6 +76,7 @@ export default defineConfig({
       ]),
       group('Architecture', [
         ['Where code goes', '/architecture/where-code-goes'],
+        ['Why this shape', '/architecture/why-this-shape'],
         ['Actions, queries, services', '/architecture/actions-queries-services'],
         ['Transactions and effects', '/architecture/transactions-and-effects'],
         ['Dispatch or event', '/architecture/dispatch-or-event'],

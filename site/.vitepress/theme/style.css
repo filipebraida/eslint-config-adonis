@@ -488,8 +488,43 @@ code {
   gap: 16px;
 }
 
-.home-demo header .home-button {
+.home-versions {
+  display: flex;
   flex: none;
+  gap: 4px;
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--vp-c-default-soft);
+}
+
+.home-versions button {
+  min-height: 40px;
+  border-radius: 9px;
+  padding: 0 14px;
+  color: var(--docs-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-versions button[aria-pressed='true'] {
+  background: var(--vp-c-brand-1);
+  color: var(--vp-c-bg);
+}
+
+/* The lines ESLint reports in the first version, and what replaced them in the second. */
+.home-demo .vp-doc .line:nth-child(5),
+.home-demo .vp-doc .line:nth-child(8) {
+  background: var(--docs-warn-bg);
+}
+
+.home-demo [data-version='after'] .vp-doc .line:nth-child(5),
+.home-demo [data-version='after'] .vp-doc .line:nth-child(8) {
+  background: var(--docs-line);
+}
+
+.dark .home-demo [data-version='after'] .vp-doc .line:nth-child(5),
+.dark .home-demo [data-version='after'] .vp-doc .line:nth-child(8) {
+  background: #24452e;
 }
 
 /* The full width of the block, for the light that runs over it. */

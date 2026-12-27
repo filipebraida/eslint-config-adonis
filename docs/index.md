@@ -16,8 +16,8 @@ home:
     {
       title: What ESLint says,
       text: 'The real output, recorded when this page was built.',
-      run: Follow the advice,
-      back: Show the first version,
+      before: With errors,
+      after: Fixed,
     }
   features:
     title: What you get
@@ -26,6 +26,9 @@ home:
       - title: An answer to "where does this go?"
         text: 'One table decides between a policy, a query, an action, a model, a service and a job.'
         link: /architecture/where-code-goes
+      - title: Features you can remove
+        text: 'A use case is one file that no other depends on. See why, and what other architectures do.'
+        link: /architecture/why-this-shape
       - title: Effects that wait
         text: 'No mail for an order that was rolled back: what leaves the app comes after the commit.'
         link: /architecture/transactions-and-effects

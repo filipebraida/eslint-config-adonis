@@ -22,20 +22,28 @@ const version = ref<'before' | 'after'>('before')
 
     <section class="home-demo">
       <div>
-        <h2>{{ frontmatter.home.code.title }}</h2>
-        <p>{{ frontmatter.home.code.text }}</p>
+        <header>
+          <div>
+            <h2>{{ frontmatter.home.code.title }}</h2>
+            <p>{{ frontmatter.home.code.text }}</p>
+          </div>
+          <div class="home-versions" role="group" aria-label="Version of the code">
+            <button
+              v-for="name in ['before', 'after'] as const"
+              :key="name"
+              type="button"
+              :aria-pressed="version === name"
+              @click="version = name"
+            >
+              {{ frontmatter.home.demo[name] }}
+            </button>
+          </div>
+        </header>
         <div :data-version="version"><Content class="vp-doc" /></div>
       </div>
       <div>
-        <header>
-          <div>
-            <h2>{{ frontmatter.home.demo.title }}</h2>
-            <p>{{ frontmatter.home.demo.text }}</p>
-          </div>
-          <button type="button" class="home-button" @click="version = version === 'before' ? 'after' : 'before'">
-            {{ version === 'before' ? frontmatter.home.demo.run : frontmatter.home.demo.back }}
-          </button>
-        </header>
+        <h2>{{ frontmatter.home.demo.title }}</h2>
+        <p>{{ frontmatter.home.demo.text }}</p>
         <Demo :version="version" />
       </div>
     </section>
