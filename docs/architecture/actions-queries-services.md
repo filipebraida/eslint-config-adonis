@@ -138,6 +138,7 @@ A class around it would only please a rule that does not ask for one.
 
 - Whether a service has a responsibility of its own, or is a drawer.
 - Whether a rule is in the right entity.
-- A query in a `for` without braces.
+- A query in a `while` or a `do...while`: a large table is read that way, one batch per turn.
+- A query in the condition or the update of a `for (;;)`, which runs on every turn. Only the body is checked.
 - I/O without `async`: a function that uses `readFileSync`, or returns a promise without declaring
   it, passes as a calculation.

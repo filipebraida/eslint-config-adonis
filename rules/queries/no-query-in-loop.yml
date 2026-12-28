@@ -36,5 +36,6 @@ rule:
     stopBy: end
     any:
       - matches: loop
-      # The body only: `for (const user of await User.query())` reads once.
-      - { kind: statement_block, inside: { any: [{ kind: for_statement }, { kind: for_in_statement }] } }
+      # The body only, with or without braces: `for (const user of await User.query())` reads once.
+      # The condition and the update of a classic `for` run on every turn and are not checked.
+      - inside: { field: body, any: [{ kind: for_statement }, { kind: for_in_statement }] }
