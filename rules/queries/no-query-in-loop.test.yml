@@ -11,6 +11,27 @@ valid:
     code: "for (const { collection } of indexes) { await collection.load() }"
   - file: app/shop/queries/q.ts
     code: "const id = users.map((u) => u.roles.find((r) => r.id === 1))"
+  # Without braces, the iterable is still read once.
+  - file: app/shop/actions/a.ts
+    code: "for (const user of await User.query().where('active', true)) names.push(user.name)"
+  - file: app/shop/actions/a.ts
+    code: "for await (const user of User.query()) names.push(user.name)"
+  # The initializer of a classic `for` runs once.
+  - file: app/shop/actions/a.ts
+    code: "for (let user = await User.first(); user; user = user.next) names.push(user.name)"
+  # Its condition and update run on every turn. The rule looks at the body only, so these pass: a known limit.
+  - file: app/shop/actions/a.ts
+    code: "for (let page = 1; await Post.query().where('page', page).first(); page++) pages.push(page)"
+  - file: app/shop/actions/a.ts
+    code: "for (let user = first; user; user = await User.find(user.parentId)) names.push(user.name)"
+  # After the loop, not in its body.
+  - file: app/shop/actions/a.ts
+    code: "for (const id of ids) names.push(id)\nconst user = await User.find(1)"
+  # `while` passes with or without braces.
+  - { file: app/shop/actions/a.ts, code: "while (await next()) await User.query().limit(500)" }
+  - { file: app/shop/actions/a.ts, code: "do await User.query().limit(500)\nwhile (await next())" }
+  - { file: app/shop/actions/a.ts, code: "do { await User.query().limit(500) } while (await next())" }
+  - { file: app/shop/queries/q.ts, code: "for (const { collection } of indexes) await collection.load()" }
 invalid:
   - { file: app/queries/list_posts.ts, code: "for (const p of posts) { const a = await User.find(p.authorId) }" }
   - { file: app/shop/actions/a.ts, code: "await Promise.all(rows.map(async (r) => Invite.findByOrFail('uuid', r.uuid)))" }
@@ -24,3 +45,17 @@ invalid:
   - file: app/shop/queries/q.ts
     code: "for (const post of posts) { await post.related('comments').query().where('hidden', false) }"
     errors: 1
+  # The body counts with or without braces.
+  - { file: app/shop/actions/a.ts, code: "for (let i = 0; i < n; i++) await Post.query().where('a', i)", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for (const id of ids) await User.find(id)", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for (const id in byId) await User.find(id)", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for await (const id of ids) await User.find(id)", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for await (const id of ids) { await User.find(id) }", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for (const id of ids) if (id) users.push(await User.find(id))", errors: 1 }
+  - { file: app/shop/actions/a.ts, code: "for (const team of teams) for (const id of team.ids) await User.find(id)", errors: 1 }
+  # The head of the inner loop is the body of the outer one.
+  - file: app/shop/actions/a.ts
+    code: "for (const team of teams) for (const user of await User.query().where('teamId', team.id)) names.push(user.name)"
+    errors: 1
+  - { file: app/shop/queries/q.ts, code: "for (const post of posts) await post.load('author')", errors: 1 }
+  - { file: app/shop/queries/q.ts, code: "for (const post of posts) await post.related('comments').query()", errors: 1 }

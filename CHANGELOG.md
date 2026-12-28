@@ -2,6 +2,16 @@
 
 What to check when you upgrade is under the version you upgrade to.
 
+## 0.11.0 — 2026-12-28
+
+No rule was added, renamed or removed. One checks more, so the upgrade may bring new errors to an app that passed.
+
+### Stricter: may report code that passed before
+
+- `no-query-in-loop` also reports a query in the body of a loop without braces, as it did with them: `for`, `for...of`,
+  `for...in` and `for await`. A single query in the iterable still passes, and `while` and `do...while` are still not
+  checked.
+
 ## 0.10.0 — 2026-12-27
 
 No rule was added, renamed or removed, and none checks anything new.

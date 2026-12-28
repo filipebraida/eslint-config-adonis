@@ -71,6 +71,9 @@ A rule is a YAML file in `rules/<area>/`, with its cases beside it in `<rule>.te
 `scripts/examples.yml`. `pnpm run catalog` rewrites `docs/rules/`, and `pnpm test` runs everything. The site is in
 [`site/`](https://github.com/filipebraida/eslint-config-adonis/tree/main/site).
 
+While the version is 0.x, a patch never brings a new error: it fixes, or reports less. A rule that is on by default, or
+one that may report code that passed before, is a minor.
+
 ## License
 
 MIT
