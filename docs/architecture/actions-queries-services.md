@@ -41,7 +41,7 @@ export default class PublishOrder {
   that must hold for every caller (nobody demotes the last administrator) still belongs to the
   operation.
 - **It does not call another action.** Each one owns its transaction and announces its result, so
-  nesting them does both twice. What two actions share goes to the model or to a service.
+  nesting them does both twice. What two actions share goes [where it belongs](./where-code-goes.md#ask-in-this-order).
 - **Small is fine.** An action of ten lines saves the next person from deciding whether this one
   deserved to exist.
 
@@ -106,15 +106,29 @@ the action, and a rule about one entity stays in its model.
 
 ## A calculation is a function
 
-Code that computes and awaits nothing needs no class:
+Code that computes and awaits nothing needs no class. If one action uses it, it stays in the file of that action:
 
 ```ts
-// app/services/shipping_price.ts
+// app/actions/place_order.ts
+import Order from '#models/order'
+
 const BASE = 900
 const PER_KILO = 250
 
-export function shippingPrice(weightInKilos: number) {
+function shippingPrice(weightInKilos: number) {
   return BASE + Math.ceil(weightInKilos) * PER_KILO
+}
+
+export interface PlaceOrderInput {
+  customerId: number
+  weightInKilos: number
+}
+
+/** Places an order, with its shipping price. */
+export default class PlaceOrder {
+  async handle({ customerId, weightInKilos }: PlaceOrderInput): Promise<Order> {
+    return Order.create({ customerId, weightInKilos, shipping: shippingPrice(weightInKilos) })
+  }
 }
 ```
 

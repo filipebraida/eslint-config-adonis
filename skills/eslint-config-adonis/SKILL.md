@@ -19,8 +19,10 @@ Take the first answer that is yes:
 2. Only reads? A query.
 3. Belongs to one use case? That action.
 4. Must hold whenever an entity changes? A method of the model.
-5. Relates several entities, or talks to another system? A service. It never calls an action.
-6. Reaches outside the app? A job or workflow, after the commit.
+5. A function with no domain that several layers share? The one utils of the app: `app/utils/`, or `app/core/utils/` in
+   the modules layout.
+6. Relates several entities, or talks to another system? A service. It never calls an action.
+7. Reaches outside the app? A job or workflow, after the commit.
 
 After the commit, dispatch the job from the action. Emit an event only when another module reacts, there are several
 reactions, or several actions state the same fact. A listener only schedules.
@@ -38,7 +40,7 @@ reactions, or several actions state the same fact. A listener only schedules.
 - **Adding to `boundaries.dependencies`, `composition` or `sharedActions` to pass.** That changes the design. Ask.
 - **A comment with an invented reason.** `audit-exempt:` and the other reasons are read by a reviewer.
 - **`static readonly public = true` on a controller that forgot to authorize.** It is only for pages open to everyone.
-- **A class around a pure function in `services/`.** A calculation stays a function. Drop the `async` if it awaits nothing.
+- **A class around a pure function.** A calculation stays a function, in the file that uses it. Drop the `async` if it awaits nothing.
 - **An event with one listener in the same module.** Dispatch the job from the action.
 - **A dispatch after the commit for a payment or a legal record.** It can be lost. Save a pending state in the transaction,
   and raise it with the person.

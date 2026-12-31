@@ -15,7 +15,7 @@ Wrong: `app/managers/order_manager.ts`. Right: `app/services/payment_gateway.ts`
 
 What ESLint says:
 
-> This folder under app/ is not an allowed layer. Layers: actions, queries, controllers, models, policies, validators, transformers, middleware, events, listeners, jobs, mails, notifications, services, exceptions, enums, types, abilities, audit_resolvers, and `utils` for the functions with no domain that several layers share. A new layer is an architecture decision: record it in docs/adr/ and add it to this rule.
+> This folder under app/ is not an allowed layer. Layers: actions, queries, controllers, models, policies, validators, transformers, middleware, events, listeners, jobs, mails, notifications, services, exceptions, enums, types, abilities, audit_resolvers, utils. A read goes in a query; a step of one action, in a function of its file; a rule of one entity, on its model; a function with no domain that several layers share, in app/utils/; a client of another system or a rule between several entities, in a service. A new layer is an architecture decision: record it in docs/adr/ and add it to this rule.
 
 Only in the `flat` layout. Checks `app/*/**/*.{ts,tsx}`.
 
@@ -39,7 +39,7 @@ Wrong: `app/controllers/orders.ts`. Right: `app/controllers/orders_controller.ts
 
 What ESLint says:
 
-> File in controllers/ without the `_controller.ts` suffix. Name it `<resources>_controller.ts`: `#generated/controllers` and the route wiring find controllers by this suffix. Code that is not a controller moves to services/ or validators/.
+> File in controllers/ without the `_controller.ts` suffix. Name it `<resources>_controller.ts`: `#generated/controllers` and the route wiring find controllers by this suffix. Code that is not a controller moves to the layer it belongs to.
 
 Checks `app/controllers/**/*.ts`, `app/*/controllers/**/*.ts`.
 
@@ -135,7 +135,7 @@ Wrong: `app/orders/managers/order_manager.ts`. Right: `app/orders/services/payme
 
 What ESLint says:
 
-> This folder under app/\<module>/ is not an allowed module folder. Module folders: actions, controllers, database, enums, exceptions, jobs, middleware, models, notifications, policies, queries, services, start, tests, transformers, types, ui, validators, events, listeners, mails, abilities, audit_resolvers, mixins, workflows, steps; core alone has utils, authz and hooks. Mirror new layers in unit-test-mirrors-layer.
+> This folder under app/\<module>/ is not an allowed module folder. Module folders: actions, controllers, database, enums, exceptions, jobs, middleware, models, notifications, policies, queries, services, start, tests, transformers, types, ui, validators, events, listeners, mails, abilities, audit_resolvers, mixins, workflows, steps; core alone has utils, authz and hooks. A read goes in a query; a step of one action, in a function of its file; a rule of one entity, on its model; a function with no domain that several layers share, in app/core/utils/; a client of another system or a rule between several entities, in a service. Mirror new layers in unit-test-mirrors-layer.
 
 Only in the `modules` layout. Checks `app/*/*/**/*.{ts,tsx}`.
 
@@ -181,7 +181,7 @@ Only in the `modules` layout. Checks `app/*/*.{ts,tsx}`.
 
 No folder or file named utils, helpers, common, shared or misc at any depth in `app/` or `inertia/` (except the one `utils` of the app, `app/utils/` or `app/core/utils/`, shadcn's `inertia/lib/utils.ts` and the test helpers in `app/<module>/tests/helpers/`).
 
-Wrong: `app/services/helpers.ts`. Right: `app/services/shipping_price.ts`.
+Wrong: `app/services/helpers.ts`. Right: `app/utils/slug.ts`.
 
 What ESLint says:
 
@@ -275,7 +275,7 @@ Wrong: `app/transformers/order.ts`. Right: `app/transformers/order_transformer.t
 
 What ESLint says:
 
-> File in transformers/ without the `_transformer.ts` suffix. Name it `<model>_transformer.ts`: the codegen derives the frontend types from transformers with this suffix. Pagination or formatting helpers move to the transformer that uses them or to services/.
+> File in transformers/ without the `_transformer.ts` suffix. Name it `<model>_transformer.ts`: the codegen derives the frontend types from transformers with this suffix. Pagination or formatting helpers move to the transformer that uses them. A function with no domain that several layers share goes to the one utils of the app, `app/utils/` (`app/core/utils/` in the modules layout).
 
 Checks `app/transformers/**/*.ts`, `app/*/transformers/**/*.ts`.
 

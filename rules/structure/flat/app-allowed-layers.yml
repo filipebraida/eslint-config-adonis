@@ -7,6 +7,6 @@ severity: error
 metadata:
   description: "Only the allowed layers under `app/` (actions, queries, controllers, models, policies, validators, transformers, middleware, events, listeners, jobs, mails, notifications, services, exceptions, enums, types, abilities, audit_resolvers, and the one utils)"
 message: 'This folder under app/ is not an allowed layer.'
-note: 'Layers: actions, queries, controllers, models, policies, validators, transformers, middleware, events, listeners, jobs, mails, notifications, services, exceptions, enums, types, abilities, audit_resolvers, and `utils` for the functions with no domain that several layers share. A new layer is an architecture decision: record it in docs/adr/ and add it to this rule.'
+note: 'Layers: actions, queries, controllers, models, policies, validators, transformers, middleware, events, listeners, jobs, mails, notifications, services, exceptions, enums, types, abilities, audit_resolvers, utils. A read goes in a query; a step of one action, in a function of its file; a rule of one entity, on its model; a function with no domain that several layers share, in app/utils/; a client of another system or a rule between several entities, in a service. A new layer is an architecture decision: record it in docs/adr/ and add it to this rule.'
 rule:
   kind: program

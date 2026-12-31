@@ -12,6 +12,6 @@ severity: error
 metadata:
   description: "Only declared module layers under `app/<module>/`, including durable `workflows` and `steps`; `utils`, `authz` and `hooks` belong to core only"
 message: 'This folder under app/<module>/ is not an allowed module folder.'
-note: 'Module folders: actions, controllers, database, enums, exceptions, jobs, middleware, models, notifications, policies, queries, services, start, tests, transformers, types, ui, validators, events, listeners, mails, abilities, audit_resolvers, mixins, workflows, steps; core alone has utils, authz and hooks. Mirror new layers in unit-test-mirrors-layer.'
+note: 'Module folders: actions, controllers, database, enums, exceptions, jobs, middleware, models, notifications, policies, queries, services, start, tests, transformers, types, ui, validators, events, listeners, mails, abilities, audit_resolvers, mixins, workflows, steps; core alone has utils, authz and hooks. A read goes in a query; a step of one action, in a function of its file; a rule of one entity, on its model; a function with no domain that several layers share, in app/core/utils/; a client of another system or a rule between several entities, in a service. Mirror new layers in unit-test-mirrors-layer.'
 rule:
   kind: program

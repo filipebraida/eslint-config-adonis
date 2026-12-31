@@ -29,6 +29,7 @@ the app (mail, notifications, another API) happens after the commit, in a job or
 | Does it only read?                                                                    | A [query](./actions-queries-services.md#queries)     |
 | Would this step disappear together with one use case?                                 | That [action](./actions-queries-services.md#actions) |
 | Must the rule hold whenever this entity changes, whoever calls it?                    | A method of the model                                |
+| Is it a function with no domain that several layers share?                            | `app/utils/`, or `app/core/utils/` with modules      |
 | Does it relate several entities and belong to none? Is it a client of another system? | A [service](./actions-queries-services.md#services)  |
 | Does it reach outside the app, and may it need a retry?                               | A [job or workflow](./transactions-and-effects.md)   |
 | Does it give the data a shape for a screen?                                           | A transformer                                        |

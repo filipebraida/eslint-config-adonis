@@ -6,6 +6,6 @@ severity: error
 metadata:
   description: "Files in `controllers/` end in `_controller.ts`"
 message: 'File in controllers/ without the `_controller.ts` suffix.'
-note: 'Name it `<resources>_controller.ts`: `#generated/controllers` and the route wiring find controllers by this suffix. Code that is not a controller moves to services/ or validators/.'
+note: 'Name it `<resources>_controller.ts`: `#generated/controllers` and the route wiring find controllers by this suffix. Code that is not a controller moves to the layer it belongs to.'
 rule:
   kind: program

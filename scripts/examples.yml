@@ -10,7 +10,7 @@ controller-file-suffix:
 job-file-suffix: { wrong: { file: app/jobs/send_receipt.ts }, right: { file: app/jobs/send_receipt_job.ts } }
 middleware-file-suffix:
   { wrong: { file: app/middleware/locale.ts }, right: { file: app/middleware/locale_middleware.ts } }
-no-generic-names: { wrong: { file: app/services/helpers.ts }, right: { file: app/services/shipping_price.ts } }
+no-generic-names: { wrong: { file: app/services/helpers.ts }, right: { file: app/utils/slug.ts } }
 policy-file-suffix: { wrong: { file: app/policies/order.ts }, right: { file: app/policies/order_policy.ts } }
 transformer-file-suffix:
   { wrong: { file: app/transformers/order.ts }, right: { file: app/transformers/order_transformer.ts } }
