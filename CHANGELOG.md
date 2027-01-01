@@ -2,6 +2,22 @@
 
 What to check when you upgrade is under the version you upgrade to.
 
+## 0.11.1 — 2027-01-01
+
+No rule was added, renamed or removed, and none checks anything new.
+
+### More precise: an override of yours may not be needed anymore
+
+- `module-boundaries` does not check the schema classes that Lucid writes, wherever `outputPath` puts them. If you listed the
+  file in `boundaries.composition`, remove the entry.
+
+### Changed
+
+- New text in `app-allowed-layers`, `module-allowed-dirs`, `controller-file-suffix` and `transformer-file-suffix`: they name
+  the layer the code belongs to, and no longer send leftover code to `services/`. Update a tool that matches on it.
+- The pages and the skill say where [a function with no domain](docs/architecture/where-code-goes.md#ask-in-this-order) goes:
+  `app/utils/`, or `app/core/utils/` with modules. A calculation that one action uses stays in the file of that action.
+
 ## 0.11.0 — 2026-12-28
 
 No rule was added, renamed or removed. One checks more, so the upgrade may bring new errors to an app that passed.
