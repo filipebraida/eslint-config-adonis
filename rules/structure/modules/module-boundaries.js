@@ -11,6 +11,15 @@ function insideApp(app, path) {
   return inside.startsWith('..') ? undefined : inside
 }
 
+/** The header Lucid gives the schema classes it writes, wherever `schemaGeneration.outputPath` puts them. */
+function isLucidSchema(source) {
+  const [first] = source.getAllComments()
+  return (
+    first?.value.includes('Run "node ace migration:run" command to re-generate this file') &&
+    !source.getTokenBefore(first)
+  )
+}
+
 export default {
   meta: {
     type: 'problem',
@@ -35,7 +44,7 @@ export default {
     const { dependencies, sharedActions = [], composition = [], entrypoints = [] } = context.options[0]
     const app = join(context.cwd, 'app')
     const file = insideApp(app, context.filename)
-    if (!file?.includes('/')) return {}
+    if (!file?.includes('/') || isLucidSchema(context.sourceCode)) return {}
 
     const module = file.split('/')[0]
     const composes = composition.some((pattern) => matchesGlob(`app/${file}`, pattern))

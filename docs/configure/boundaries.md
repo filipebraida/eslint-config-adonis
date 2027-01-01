@@ -41,6 +41,11 @@ count the same. An `import type` from another module still needs the dependency,
 `composition` only lifts the list of dependencies. Those files still follow `layers`, and still may not import
 an action into an action.
 
+The schema classes that Lucid writes are not checked, since a column may take its
+[type from any module](https://lucid.adonisjs.com/docs/schema-classes). The rule knows the file by the header Lucid puts at
+the top, wherever `outputPath` writes it. Do not list it in `composition`. The models that extend its classes are checked as
+usual.
+
 ## Which layer may import which
 
 With `layers: true`, these imports fail, unless they are `import type`:
